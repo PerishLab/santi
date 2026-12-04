@@ -14,7 +14,7 @@ impl Service {
             role: "system".into(),
             content: suffix(0, &cap),
         });
-        let used = crate::context::budget::gauged(request, provider).total;
+        let used = crate::gauge::gauged(request, provider).total;
         request.input[index] = santi_provider::Item::Message {
             role: "system".into(),
             content: suffix(used, &cap),

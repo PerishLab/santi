@@ -139,7 +139,7 @@ impl Engine {
             retry: draft.descriptor.retry,
             exposure: draft.descriptor.exposure,
             scope: draft.scope,
-            first: Report {
+            opened: Report {
                 source: draft.source.clone(),
                 message: draft.message.clone(),
                 context: draft.context.clone(),

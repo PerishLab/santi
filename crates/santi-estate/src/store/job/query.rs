@@ -77,7 +77,7 @@ impl Store {
         if let Some(q) = request.q {
             let scoped = request.strand.is_some() || request.all;
             let filtered = !request.state.is_empty() || request.limit.is_some();
-            if scoped || filtered || request.count {
+            if scoped || filtered || request.census {
                 return Err(job::Fault::Invalid(
                     "q cannot be combined with structured query fields".to_string(),
                 ));
@@ -164,7 +164,7 @@ async fn structured(store: &Store, soul: &str, request: job::Request) -> Result<
             "strand context required; pass a strand or all_strands".to_string(),
         ));
     }
-    if request.count && request.limit.is_some() {
+    if request.census && request.limit.is_some() {
         return Err(job::Fault::Invalid(
             "a count cannot carry a row limit".to_string(),
         ));
@@ -191,7 +191,7 @@ async fn structured(store: &Store, soul: &str, request: job::Request) -> Result<
         };
         tree = tree.when("strand", Op::Eq, &key);
     }
-    if request.count {
+    if request.census {
         Ok(tree.count())
     } else {
         Ok(tree

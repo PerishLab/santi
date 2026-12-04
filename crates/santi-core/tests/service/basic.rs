@@ -216,14 +216,17 @@ async fn sends() {
     assert!(!instructions.contains("soul_name"));
     assert!(instructions.contains("[santi-soul]"));
     assert!(instructions.contains("[santi-strand]"));
-    assert!(instructions.contains(&format!("{} supplies [santi-soul]", soulward())));
-    assert!(instructions.contains(&format!("{} supplies [santi-strand]", strandward())));
+    assert!(instructions.contains(&format!("{} supplies [santi-soul]", Root::Soul.memory())));
+    assert!(instructions.contains(&format!(
+        "{} supplies [santi-strand]",
+        Root::Strand.memory()
+    )));
     assert!(instructions.contains(&format!(
         "save versions into {SOULSPACE} or {STRANDSPACE} as needed."
     )));
     assert!(instructions.contains("<system_message> blocks report runtime facts"));
-    assert!(instructions.contains(&format!("source: {}", soulward())));
-    assert!(instructions.contains(&format!("source: {}", strandward())));
+    assert!(instructions.contains(&format!("source: {}", Root::Soul.memory())));
+    assert!(instructions.contains(&format!("source: {}", Root::Strand.memory())));
     assert!(!instructions.contains("hint:"));
     assert!(!instructions.contains("@soul"));
     assert!(!instructions.contains("@strand"));

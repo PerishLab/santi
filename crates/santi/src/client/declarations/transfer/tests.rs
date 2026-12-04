@@ -30,7 +30,7 @@ offerings = {"approved.model" = "reasoning"}
 fn custody() {
     let private = SOURCE.replace("approved.model", "hidden-profile-default");
     let mapping = format!("{MAP}\ndefault_in_custody = true");
-    let (graph, coverage) = legacy::convert(&private, &mapping).unwrap();
+    let (graph, coverage) = prior::convert(&private, &mapping).unwrap();
     let mut estate = Estate::default();
     let plan = estate.plan(graph).unwrap();
     assert_eq!(plan.len(), 5);
@@ -59,7 +59,7 @@ fn custody() {
 #[test]
 fn rename() {
     let mapping = MAP.replace("aliases = [\"old\"]", "");
-    let (graph, _) = legacy::convert(SOURCE, &mapping).unwrap();
+    let (graph, _) = prior::convert(SOURCE, &mapping).unwrap();
     assert!(graph.rows().all(|row| row["kind"] != "alias"));
 }
 
@@ -105,10 +105,7 @@ fn coverage() {
             "invalid legacy",
         ),
     ] {
-        let error = legacy::convert(&source, &mapping)
-            .err()
-            .unwrap()
-            .to_string();
+        let error = prior::convert(&source, &mapping).err().unwrap().to_string();
         assert!(error.contains(expected), "{error}");
         assert!(!error.contains("hidden-"));
     }

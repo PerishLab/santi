@@ -2,7 +2,7 @@ mod ack;
 mod alarm;
 mod reply;
 
-use santi_estate::{Arrival, Downstream, Drain, Opening, Replay, Store, Strand, Webhook};
+use santi_estate::{Arrival, Begin, Downstream, Opening, Replay, Store, Strand, Webhook};
 use santi_model::{message, turn};
 
 const SUDO: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -178,7 +178,7 @@ async fn replay() {
         .expect("downstream");
 
     let opened = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_test",
             strand: &strand.id,
             trigger: turn::Trigger::System,

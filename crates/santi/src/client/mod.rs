@@ -21,7 +21,7 @@ pub use send::{Request, Target, emit, send};
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 struct Capsule<'a> {
-    first: Option<String>,
+    head: Option<String>,
     last: Option<String>,
     from: Option<i64>,
     to: Option<i64>,

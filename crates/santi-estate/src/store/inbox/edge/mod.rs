@@ -3,12 +3,12 @@ use keel::{Op, Rank, form};
 use santi_model::{downstream, ingest, webhook};
 
 mod accept;
+mod record;
 mod support;
-mod types;
 pub use accept::Acceptance;
+pub use record::{Accepted, Downstream, Replay, Webhook};
 pub(in crate::store) use support::receipt;
 use support::{conflict, exact};
-pub use types::{Accepted, Downstream, Replay, Webhook};
 
 impl Store {
     pub async fn subscribe(&self, draft: Webhook<'_>) -> Result<webhook::Subscription, String> {

@@ -5,10 +5,10 @@ use santi_model::job;
 mod attention;
 mod projection;
 mod query;
-mod types;
+mod record;
 mod write;
 
-pub use types::{Attention, Capability, Environment, Expired, Job, Prepared, Record, Transition};
+pub use record::{Attention, Capability, Environment, Expired, Job, Prepared, Record, Transition};
 
 impl Store {
     pub async fn grant(&self, draft: Capability<'_>) -> Result<(), String> {

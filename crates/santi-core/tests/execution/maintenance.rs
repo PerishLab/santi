@@ -110,7 +110,7 @@ async fn pending() {
             .condense(santi_estate::Compact {
                 tag: &format!("compact_slot_{index}"),
                 strand: &strand.id,
-                first: &tag,
+                head: &tag,
                 last: &tag,
                 summary: "prior memory; live Job job_kept",
                 metadata: None,

@@ -21,7 +21,10 @@ fn idempotent() {
     assert_eq!(repeated.incident.revision, 1);
     assert_eq!(repeated.incident.occurrences, 2);
     assert!(repeated.transition.is_none());
-    assert_eq!(repeated.incident.first.source.operation, "ingest_admission");
+    assert_eq!(
+        repeated.incident.opened.source.operation,
+        "ingest_admission"
+    );
     assert_eq!(repeated.incident.latest.source.operation, "active_guard");
 }
 

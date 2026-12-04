@@ -21,7 +21,7 @@ pub struct Limits {
 pub struct Compact<'a> {
     pub tag: &'a str,
     pub strand: &'a str,
-    pub first: &'a str,
+    pub head: &'a str,
     pub last: &'a str,
     pub summary: &'a str,
     pub metadata: Option<&'a serde_json::Value>,
@@ -147,7 +147,7 @@ async fn decode(store: &Store, row: &keel::Row) -> Result<compact::Compact, Stri
         id: read::text(row, "tag")?.to_string(),
         strand: read::related(&store.core, "Strand", read::int(row, "strand")?).await?,
         summary: read::text(row, "summary")?.to_string(),
-        first,
+        head: first,
         last,
         created: row.text("created").map(str::to_string),
         metadata: row
@@ -163,7 +163,7 @@ pub(in crate::store) async fn create(
     draft: &Compact<'_>,
     metadata: Option<&str>,
 ) -> Result<compact::Report, keel::adapt::Error> {
-    let plan = plan::build(tx, draft.strand, draft.first, draft.last).await?;
+    let plan = plan::build(tx, draft.strand, draft.head, draft.last).await?;
     if let Some(expected) = draft.expected
         && (expected.compact != draft.tag || !plan.matches(expected))
     {
@@ -175,7 +175,7 @@ pub(in crate::store) async fn create(
         tx.end("Compact", *key).await?;
     }
     let strand = plan.strand.to_string();
-    let first = plan.first.to_string();
+    let first = plan.lead.to_string();
     let last = plan.last.to_string();
     let mut fields = vec![
         ("tag", draft.tag),

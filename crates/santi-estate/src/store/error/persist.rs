@@ -88,7 +88,7 @@ impl Writer<'_, '_> {
         transition: &Transition,
     ) -> Result<(), keel::adapt::Error> {
         let exposure = json(&incident.exposure)?;
-        let first = json(&incident.first.context)?;
+        let first = json(&incident.opened.context)?;
         let latest = json(&incident.latest.context)?;
         let payload = json(transition)?;
         let occurrences = incident.occurrences.to_string();
@@ -105,8 +105,14 @@ impl Writer<'_, '_> {
                     ("severity", incident.severity.db()),
                     ("retry", incident.retry.db()),
                     ("exposure", exposure.as_str()),
-                    ("source_component", incident.first.source.component.as_str()),
-                    ("source_operation", incident.first.source.operation.as_str()),
+                    (
+                        "source_component",
+                        incident.opened.source.component.as_str(),
+                    ),
+                    (
+                        "source_operation",
+                        incident.opened.source.operation.as_str(),
+                    ),
                     (
                         "latest_source_component",
                         incident.latest.source.component.as_str(),
@@ -115,13 +121,13 @@ impl Writer<'_, '_> {
                         "latest_source_operation",
                         incident.latest.source.operation.as_str(),
                     ),
-                    ("message", incident.first.message.as_str()),
+                    ("message", incident.opened.message.as_str()),
                     ("latest_message", incident.latest.message.as_str()),
                     ("context", first.as_str()),
                     ("latest_context", latest.as_str()),
                     ("occurrence_count", occurrences.as_str()),
                     ("revision", revision.as_str()),
-                    ("first_seen", incident.first.seen.as_str()),
+                    ("first_seen", incident.opened.seen.as_str()),
                     ("last_seen", incident.latest.seen.as_str()),
                     ("opened_event", transition.id.as_str()),
                     ("opened_payload", payload.as_str()),

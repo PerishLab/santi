@@ -2,7 +2,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use santi_core::{inference, message, thinking, turn};
-use santi_estate::{Arrival, Drain, Opening, Strand, Thinking};
+use santi_estate::{Arrival, Begin, Opening, Strand, Thinking};
 
 use super::show;
 use super::support::{ok, open, strand, turn};
@@ -180,7 +180,7 @@ async fn operations() {
     };
     let Opening::Started(started) = store
         .begin(
-            Drain {
+            Begin {
                 turn: "turn_inference",
                 strand: &fixture,
                 trigger: turn::Trigger::Send,

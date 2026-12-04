@@ -1,5 +1,5 @@
 use super::*;
-use santi_estate::{Acceptance, Arrival, Drain, Replay, Webhook};
+use santi_estate::{Acceptance, Arrival, Begin, Replay, Webhook};
 use santi_model::receipt::reply::Binding;
 use serde_json::json;
 
@@ -66,7 +66,7 @@ async fn inputs() {
     }
     assert!(store.receptions("strand_test").await.unwrap().is_empty());
     store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_test",
             strand: "strand_test",
             trigger: turn::Trigger::System,

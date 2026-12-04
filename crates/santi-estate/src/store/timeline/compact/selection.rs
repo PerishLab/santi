@@ -16,15 +16,15 @@ impl Scope {
         }
         self.admit(request, limits)?;
         let input = Bounds {
-            first: trimmed(request.first.as_deref()),
+            head: trimmed(request.head.as_deref()),
             last: trimmed(request.last.as_deref()),
             from: request.from,
             to: request.to,
         };
         let named = match input {
-            Bounds {first: Some(first), last: Some(last), from: None, to: None} => Some((self.located("first", first)?, self.located("last", last)?)),
-            Bounds {first: None, last: None, from: Some(from), to: Some(to)} => Some((self.seated("from", from)?, self.seated("to", to)?)),
-            Bounds {first: None, last: None, from: None, to: None} => None,
+            Bounds {head: Some(first), last: Some(last), from: None, to: None} => Some((self.located("first", first)?, self.located("last", last)?)),
+            Bounds {head: None, last: None, from: Some(from), to: Some(to)} => Some((self.seated("from", from)?, self.seated("to", to)?)),
+            Bounds {head: None, last: None, from: None, to: None} => None,
             _ => return Err("[compact.form] compact takes first and last together as boundary ids, or from and to together as message sequences, never one end alone or a mixture; omit them all to compact the settled history since the last occupied slot".into()),
         };
         let slots = self.chosen(&request.absorb, named.is_none())?;
@@ -45,7 +45,7 @@ impl Scope {
         let range = self.reach(first, last, &slots)?;
         self.checked(&range)?;
         let requested = compact::Range {
-            first: first.tag.clone(),
+            head: first.tag.clone(),
             last: last.tag.clone(),
         };
         Ok(compact::Choice {
@@ -176,7 +176,7 @@ impl Scope {
 
     pub(super) fn range(&self, from: i64, to: i64) -> compact::Range {
         compact::Range {
-            first: self.tag(from),
+            head: self.tag(from),
             last: self.tag(to),
         }
     }
@@ -246,7 +246,7 @@ pub(super) fn names(spans: &[&Span]) -> String {
 }
 
 fn argued(range: &compact::Range) -> String {
-    format!("first: {}, last: {}", range.first, range.last)
+    format!("first: {}, last: {}", range.head, range.last)
 }
 
 fn between(span: &Span, chosen: &[&Span]) -> bool {
@@ -263,7 +263,7 @@ fn trimmed(value: Option<&str>) -> Option<&str> {
 }
 
 struct Bounds<'a> {
-    first: Option<&'a str>,
+    head: Option<&'a str>,
     last: Option<&'a str>,
     from: Option<i64>,
     to: Option<i64>,

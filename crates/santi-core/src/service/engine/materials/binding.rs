@@ -21,7 +21,7 @@ impl Service {
                 return Err("material context requires a strand".into());
             }
             if context == "all" {
-                return Ok(material::View::Contexts {
+                return Ok(material::View::Compositions {
                     contexts: self.store.contexts(owner).await?,
                 });
             }
@@ -34,7 +34,7 @@ impl Service {
                 let packages = self.store.archived(owner, context).await?;
                 return inspect(&packages, reference, query.blob.as_deref());
             }
-            return Ok(material::View::Context(observed));
+            return Ok(material::View::Composition(observed));
         }
         if query.available {
             return self.catalog(query);
@@ -166,7 +166,7 @@ impl Service {
             (crate::service::tools::maintenance(), cap.ceiling()),
         ] {
             let request = self.projected(provider, Vec::new(), text.into(), tools)?;
-            let estimate = crate::context::budget::gauged(&request, provider);
+            let estimate = crate::gauge::gauged(&request, provider);
             if estimate.total > ceiling {
                 return Err(format!(
                     "material fixed context exceeds budget ({} > {}); drop material before loading more",

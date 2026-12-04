@@ -62,8 +62,8 @@ impl Barrier {
         self.observed >= self.limit
     }
 
-    pub(super) fn owned(&self) -> Option<shell::Args> {
-        self.command.as_ref().map(|command| shell::Args {
+    pub(super) fn owned(&self) -> Option<shell::Script> {
+        self.command.as_ref().map(|command| shell::Script {
             command: command.clone(),
             cwd: self.cwd.clone(),
         })
@@ -79,7 +79,7 @@ enum Kind {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Args {
+struct Native {
     kind: Kind,
     command: String,
     cwd: Option<String>,
@@ -89,18 +89,18 @@ struct Args {
 #[serde(deny_unknown_fields)]
 struct Fixed {}
 
-impl Args {
-    fn shell(self) -> shell::Args {
+impl Native {
+    fn shell(self) -> shell::Script {
         let Self { kind, command, cwd } = self;
         let _ = kind;
-        shell::Args { command, cwd }
+        shell::Script { command, cwd }
     }
 }
 
-pub(super) fn args(call: &Call, fixed: Option<shell::Args>) -> Result<shell::Args, String> {
+pub(super) fn args(call: &Call, fixed: Option<shell::Script>) -> Result<shell::Script, String> {
     match fixed {
         Some(args) => argued::<Fixed>(&call.arguments).map(|_| args),
-        None => argued::<Args>(&call.arguments).map(Args::shell),
+        None => argued::<Native>(&call.arguments).map(Native::shell),
     }
 }
 

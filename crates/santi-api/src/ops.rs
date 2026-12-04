@@ -27,7 +27,8 @@ pub struct Doctor {
     #[serde(rename = "memory_bytes")]
     pub bytes: u64,
     pub provider: Option<Provider>,
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub healthy: bool,
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
@@ -39,7 +40,8 @@ pub struct Provider {
     pub bytes: Option<usize>,
     pub maintenance: Option<usize>,
     pub source: Option<String>,
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub healthy: bool,
     pub error: Option<String>,
 }
 
@@ -222,7 +224,7 @@ impl Layout {
                 provider.bytes = Some(config.bytes());
                 provider.maintenance = Some(config.maintenance());
                 provider.source = Some("service_selection".into());
-                provider.ok = true;
+                provider.healthy = true;
             }
             Err(error) => provider.error = Some(error),
         }
@@ -255,7 +257,7 @@ impl Layout {
             Err(_) => (false, 0),
         };
         let memorized = !present || readable;
-        let configured = provider.as_ref().is_none_or(|provider| provider.ok);
+        let configured = provider.as_ref().is_none_or(|provider| provider.healthy);
         Ok(Doctor {
             database: self.database.display().to_string(),
             exists,
@@ -268,7 +270,7 @@ impl Layout {
             readable,
             bytes,
             provider,
-            ok: ready && memorized && configured,
+            healthy: ready && memorized && configured,
         })
     }
 

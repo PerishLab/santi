@@ -147,7 +147,8 @@ pub struct Incident {
     pub retry: Retry,
     pub exposure: Exposure,
     pub scope: Scope,
-    pub first: Report,
+    #[serde(rename = "first")]
+    pub opened: Report,
     pub latest: Report,
     pub occurrences: i64,
     pub revision: i64,

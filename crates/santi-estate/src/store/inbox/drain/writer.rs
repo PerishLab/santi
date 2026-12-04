@@ -55,7 +55,7 @@ impl Writer<'_, '_> {
     pub(super) async fn turn(
         &mut self,
         strand: &Row,
-        draft: &Drain<'_>,
+        draft: &Begin<'_>,
         from: i64,
     ) -> Result<(), keel::adapt::Error> {
         let strand = strand.key().to_string();
@@ -75,7 +75,7 @@ impl Writer<'_, '_> {
     pub(super) async fn consume(
         &mut self,
         item: Assigned,
-        draft: &Drain<'_>,
+        draft: &Begin<'_>,
     ) -> Result<(), keel::adapt::Error> {
         super::super::reply::attach(self.0, &item.pending.tag, item.message.key).await?;
         let metadata = item

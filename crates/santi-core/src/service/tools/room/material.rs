@@ -20,7 +20,7 @@ pub(in crate::service::tools) fn definition() -> Tool {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Args {
+struct Action {
     action: String,
     scope: Scope,
     reference: Option<String>,
@@ -28,7 +28,7 @@ struct Args {
 
 impl Service {
     async fn remedied(&self, strand: &str, call: &Call) -> Result<Value, String> {
-        let args: Args = argued(&call.arguments)?;
+        let args: Action = argued(&call.arguments)?;
         let brain = self
             .store
             .strand(strand)

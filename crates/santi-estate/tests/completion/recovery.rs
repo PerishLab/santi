@@ -1,9 +1,9 @@
 use super::{FIRST, LATER, bootstrap};
-use santi_estate::{Arrival, Drain, Effect, Opening, Store, Strand};
+use santi_estate::{Arrival, Begin, Effect, Opening, Store, Strand};
 use santi_model::{effect, message, receipt, turn};
 
-fn draft(tag: &str) -> Drain<'_> {
-    Drain {
+fn draft(tag: &str) -> Begin<'_> {
+    Begin {
         turn: tag,
         strand: "strand_retry",
         trigger: turn::Trigger::Send,
@@ -66,10 +66,7 @@ async fn retains() {
     ));
     drop(store);
     let store = Store::open(path).await.expect("reopen");
-    let (a, b) = tokio::join!(
-        store.redrive(draft("turn_a")),
-        store.redrive(draft("turn_b"))
-    );
+    let (a, b) = tokio::join!(store.retry(draft("turn_a")), store.retry(draft("turn_b")));
     let (started, running) = match (a.expect("a"), b.expect("b")) {
         (Opening::Started(a), Opening::Running(b)) => (a, b),
         (Opening::Running(b), Opening::Started(a)) => (a, b),
@@ -117,7 +114,7 @@ async fn retains() {
     assert_eq!(status.state, receipt::State::Completed);
     assert_eq!(status.transitions.len(), 5);
     assert!(matches!(
-        store.redrive(draft("turn_again")).await.expect("settled"),
+        store.retry(draft("turn_again")).await.expect("settled"),
         Opening::Idle
     ));
 }
@@ -171,7 +168,7 @@ async fn refuses() {
             }
             _ => unreachable!(),
         }
-        let opening = store.redrive(draft("turn_retry")).await.expect("refusal");
+        let opening = store.retry(draft("turn_retry")).await.expect("refusal");
         let Opening::Refused(refusal) = opening else {
             panic!("unsafe effect must refuse replay");
         };
@@ -218,10 +215,7 @@ async fn unapplied() {
         .await
         .expect("not dispatched");
     assert!(matches!(
-        store
-            .redrive(draft("turn_retry"))
-            .await
-            .expect("safe retry"),
+        store.retry(draft("turn_retry")).await.expect("safe retry"),
         Opening::Started(_)
     ));
 }

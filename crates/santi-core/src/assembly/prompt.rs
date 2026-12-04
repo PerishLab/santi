@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::{SOULSPACE, STRANDSPACE, Timestamp, soulward, stamped, strand::Strand, strandward};
+use crate::{Root, SOULSPACE, STRANDSPACE, Timestamp, stamped, strand::Strand};
 
 const CONSTITUTION: &str = "\
 santi keeps souls and runs their strands. [santi] describes runtime physics.
@@ -49,8 +49,8 @@ pub(crate) fn prompted(request: Prompting<'_>) -> Result<String, String> {
         constitution,
         format!(
             "{} supplies [santi-soul]; {} supplies [santi-strand]. These mutable snapshots are available in full through their source paths; save versions into {SOULSPACE} or {STRANDSPACE} as needed.",
-            soulward(),
-            strandward()
+            Root::Soul.memory(),
+            Root::Strand.memory()
         ),
         described(),
         met(&request),
@@ -58,8 +58,8 @@ pub(crate) fn prompted(request: Prompting<'_>) -> Result<String, String> {
     if let Some(fork_topology) = forked(&request) {
         sections.push(fork_topology);
     }
-    sections.push(remembered("santi-soul", &soulward(), &memoir));
-    sections.push(remembered("santi-strand", &strandward(), &journal));
+    sections.push(remembered("santi-soul", &Root::Soul.memory(), &memoir));
+    sections.push(remembered("santi-strand", &Root::Strand.memory(), &journal));
     Ok(sections.join("\n\n"))
 }
 
@@ -134,14 +134,14 @@ fn projected(mut reading: Reading, allowance: usize) -> Reading {
     let marker = [
         "<system_message>".to_string(),
         "kind: soul_memory_projection".to_string(),
-        format!("source: {}", soulward()),
+        format!("source: {}", Root::Soul.memory()),
         "truncated: true".to_string(),
         format!("source_bytes: {weight}"),
         format!("visible_prefix_bytes: {split}"),
         format!("allowance_bytes: {allowance}"),
         format!(
             "summary: Provider-visible memory is a bounded prefix. The full source remains unchanged and available through {}.",
-            soulward()
+            Root::Soul.memory()
         ),
         "</system_message>".to_string(),
     ]

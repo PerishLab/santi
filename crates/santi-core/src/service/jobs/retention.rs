@@ -73,7 +73,7 @@ impl Service {
                 .map_err(|_| "job collection key is not valid UTF-8".to_string())?;
             let archived = entry.path();
             if self.store.retained(&key).await? {
-                let canonical = self.jobroot().join(&key);
+                let canonical = self.pool().join(&key);
                 if canonical.exists() {
                     return Err(format!(
                         "job collection recovery conflicts with retained path {}",
@@ -89,7 +89,7 @@ impl Service {
     }
 
     async fn collect(&self, job: &Expired, cutoff: &str) -> Result<(), String> {
-        let canonical = self.jobroot().join(&job.key);
+        let canonical = self.pool().join(&job.key);
         let archived = self.trash().join(&job.key);
         let moved = if canonical.exists() {
             fs::create_dir_all(self.trash()).map_err(|error| error.to_string())?;
@@ -123,12 +123,12 @@ impl Service {
         Ok(())
     }
 
-    fn jobroot(&self) -> PathBuf {
+    fn pool(&self) -> PathBuf {
         self.runtime().join("jobs")
     }
 
     fn trash(&self) -> PathBuf {
-        self.jobroot().join(TRASH)
+        self.pool().join(TRASH)
     }
 }
 

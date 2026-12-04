@@ -31,7 +31,7 @@ async fn inputs() {
         value::input(assemble(&frame.store, "strand_child").await.unwrap()),
         frame.expected
     );
-    let reopened = Store::open(frame.temp.path().join("estate.sqlite"))
+    let reopened = Store::open(frame.home.path().join("estate.sqlite"))
         .await
         .unwrap();
     assert_eq!(
@@ -43,7 +43,7 @@ async fn inputs() {
         .condense(Compact {
             tag: "compact_partial",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_middle",
             summary: "partial",
             metadata: None,
@@ -95,7 +95,7 @@ async fn inputs() {
         .condense(Compact {
             tag: "compact_full",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_last",
             summary: "full 工具🙂",
             metadata: None,

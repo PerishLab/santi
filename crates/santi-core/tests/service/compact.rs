@@ -47,7 +47,7 @@ async fn capsule() {
         .exec(
             &strand.id,
             compact::Exec {
-                first: Some(first.message.id.clone()),
+                head: Some(first.message.id.clone()),
                 last: Some(last.message.id.clone()),
                 from: None,
                 to: None,
@@ -135,7 +135,7 @@ async fn overlaps() {
         .map(|held| held.message.id.clone())
         .collect::<Vec<_>>();
     let exec = |first: Option<&String>, last: Option<&String>| compact::Exec {
-        first: first.cloned(),
+        head: first.cloned(),
         last: last.cloned(),
         from: None,
         to: None,

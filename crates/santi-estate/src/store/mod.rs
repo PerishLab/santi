@@ -15,7 +15,7 @@ mod turn;
 
 pub use effect::{Effect, Redemption};
 pub use inbox::{
-    Acceptance, Accepted, Arrival, Begun, Downstream, Drain, Inbox, Intake, Intent, Notice, Offer,
+    Acceptance, Accepted, Arrival, Begin, Begun, Downstream, Inbox, Intake, Intent, Notice, Offer,
     Opening, Outcome, Receipt, Refusal, Replay, Webhook,
 };
 pub use job::{Attention, Capability, Environment, Expired, Job, Prepared, Record, Transition};

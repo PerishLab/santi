@@ -30,7 +30,7 @@ struct Faulty {
     requests: Arc<Mutex<Vec<Request>>>,
     failing: Option<String>,
     limit: Option<usize>,
-    midstream: Option<String>,
+    halt: Option<String>,
     response: Option<String>,
 }
 
@@ -57,7 +57,7 @@ impl Provider for Faulty {
         {
             return Err(error.clone());
         }
-        if let Some(error) = &self.midstream {
+        if let Some(error) = &self.halt {
             return Ok(Box::pin(stream::iter(vec![
                 Ok(Event::Text("partial runtime output".to_string())),
                 Err(error.clone()),
@@ -110,13 +110,13 @@ async fn aggregates() {
     assert_eq!(incident.category, Category::Unavailable);
     assert_eq!(incident.occurrences, 1);
     assert_eq!(incident.revision, 1);
-    assert_eq!(incident.first.source.component, "santi-provider");
-    assert_eq!(incident.first.source.operation, "turn.request");
-    assert_eq!(incident.first.context["turn"], identifier);
-    assert_eq!(incident.first.context["provider"], "fake-provider");
-    assert_eq!(incident.first.context["model"], "fake-model");
-    assert_eq!(incident.first.context["stage"], "request");
-    assert_eq!(incident.first.context["round"], 1);
+    assert_eq!(incident.opened.source.component, "santi-provider");
+    assert_eq!(incident.opened.source.operation, "turn.request");
+    assert_eq!(incident.opened.context["turn"], identifier);
+    assert_eq!(incident.opened.context["provider"], "fake-provider");
+    assert_eq!(incident.opened.context["model"], "fake-model");
+    assert_eq!(incident.opened.context["stage"], "request");
+    assert_eq!(incident.opened.context["round"], 1);
     assert!(!incident.exposure.model);
 
     let event = std::iter::from_fn(|| events.try_recv().ok())

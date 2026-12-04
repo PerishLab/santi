@@ -6,7 +6,7 @@ use serde_json::json;
 async fn writes() {
     let seat = Seat::new().await;
     seat.pair(0).await;
-    let reader = Store::open(seat.temp.path().join("estate.sqlite"))
+    let reader = Store::open(seat.home.path().join("estate.sqlite"))
         .await
         .unwrap();
     assert_eq!(reader.calls("strand_test").await.unwrap().len(), 1);

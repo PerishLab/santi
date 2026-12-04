@@ -4,7 +4,7 @@ use super::{Launch, Service};
 use santi_estate::Record;
 
 impl Service {
-    pub(super) fn jobhome(&self, record: &Record) -> PathBuf {
+    pub(super) fn folder(&self, record: &Record) -> PathBuf {
         let key = if record.generation.starts_with("stamp_") {
             &record.generation
         } else {
@@ -34,7 +34,7 @@ impl Service {
             stamp: record.generation.clone(),
             sidecar: record.supervisor.clone(),
             cwd: cwd.display().to_string(),
-            directory: self.jobhome(record).display().to_string(),
+            directory: self.folder(record).display().to_string(),
         })
     }
 }

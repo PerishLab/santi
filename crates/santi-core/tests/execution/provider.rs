@@ -7,7 +7,7 @@ pub(super) struct Budgeted {
     pub(super) command: Option<String>,
     pub(super) maintenance: bool,
     pub(super) compacts: usize,
-    pub(super) second: Option<String>,
+    pub(super) later: Option<String>,
     pub(super) batch: usize,
     pub(super) thought: Option<String>,
 }
@@ -62,7 +62,7 @@ impl Provider for Budgeted {
                     name: if compact {
                         "compact".into()
                     } else if round == 1 {
-                        self.second.clone().unwrap_or_else(|| "shell".into())
+                        self.later.clone().unwrap_or_else(|| "shell".into())
                     } else {
                         "shell".into()
                     },

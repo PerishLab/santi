@@ -34,7 +34,7 @@ async fn active() {
         .clone();
     super::preview::opened(&store, &strand.id).await;
     let request = compact::Exec {
-        first: Some(first.clone()),
+        head: Some(first.clone()),
         last: Some(last.clone()),
         from: None,
         to: None,
@@ -56,7 +56,7 @@ async fn active() {
         .await
         .unwrap();
     assert_eq!(
-        (report.first.as_str(), report.last.as_str()),
+        (report.head.as_str(), report.last.as_str()),
         (first.as_str(), last.as_str())
     );
     assert!(report.after.is_some());

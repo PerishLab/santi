@@ -73,19 +73,19 @@ async fn boundary() {
                 _ => None,
             })
             .collect();
-        let allcalls = requests[1]
+        let invoked = requests[1]
             .2
             .input
             .iter()
             .filter(|i| matches!(i, Item::Call { .. }))
             .count();
-        let alloutputs = requests[1]
+        let replied = requests[1]
             .2
             .input
             .iter()
             .filter(|i| matches!(i, Item::Output { .. }))
             .count();
-        assert_eq!((allcalls, alloutputs), (2, 2));
+        assert_eq!((invoked, replied), (2, 2));
         let marker = requests[1].2.input.iter().position(|i| matches!(i, Item::Message { content, .. } if content.contains("unique_inbox_marker_369"))).unwrap();
         for (index, item) in requests[1].2.input.iter().enumerate() {
             if matches!(item, Item::Call { .. } | Item::Output { .. }) {

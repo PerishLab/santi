@@ -4,7 +4,7 @@ use std::{fs, sync::Arc};
 
 use async_trait::async_trait;
 use futures_util::stream;
-use santi_core::{SOULSPACE, STRANDSPACE, soulward, strandward};
+use santi_core::{Root, SOULSPACE, STRANDSPACE};
 use santi_provider::{Metadata, Provider, Streaming};
 
 #[derive(Clone)]
@@ -40,16 +40,19 @@ async fn renders() {
     assert!(text.contains("soul: soul_default"));
     assert!(text.contains("strand: "));
     assert!(!text.contains("soul_name"));
-    assert!(text.contains(&format!("{} supplies [santi-soul]", soulward())));
-    assert!(text.contains(&format!("{} supplies [santi-strand]", strandward())));
+    assert!(text.contains(&format!("{} supplies [santi-soul]", Root::Soul.memory())));
+    assert!(text.contains(&format!(
+        "{} supplies [santi-strand]",
+        Root::Strand.memory()
+    )));
     assert!(text.contains(&format!(
         "save versions into {SOULSPACE} or {STRANDSPACE} as needed."
     )));
     assert!(text.contains("<system_message> blocks report runtime facts"));
     assert!(text.contains("[santi-soul]"));
     assert!(text.contains("[santi-strand]"));
-    assert!(text.contains(&format!("source: {}", soulward())));
-    assert!(text.contains(&format!("source: {}", strandward())));
+    assert!(text.contains(&format!("source: {}", Root::Soul.memory())));
+    assert!(text.contains(&format!("source: {}", Root::Strand.memory())));
     assert!(text.contains("content:\n---\nplain: value\n---\n# Soul"));
     assert!(text.contains("content:\n# Strand"));
     assert!(!text.contains("hint:"));

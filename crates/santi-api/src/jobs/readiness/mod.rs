@@ -5,7 +5,7 @@ use serde::Serialize;
 #[cfg(target_os = "linux")]
 mod environment;
 #[cfg(target_os = "linux")]
-mod manager;
+mod systemd;
 
 #[derive(Serialize)]
 pub struct Report {
@@ -13,7 +13,8 @@ pub struct Report {
     scope: &'static str,
     shell: Option<Shell>,
     checks: Vec<Check>,
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub healthy: bool,
 }
 
 #[derive(Serialize)]
@@ -81,14 +82,14 @@ pub async fn inspect(declared: &BTreeMap<String, String>) -> Report {
     #[cfg(target_os = "linux")]
     {
         let (shell, mut checks) = environment::shell(declared);
-        checks.extend(manager::inspect().await);
-        let ok = checks.iter().all(|check| check.state == "ready");
+        checks.extend(systemd::inspect().await);
+        let healthy = checks.iter().all(|check| check.state == "ready");
         Report {
             platform: "linux",
             scope: "global_shell",
             shell: Some(shell),
             checks,
-            ok,
+            healthy,
         }
     }
     #[cfg(not(target_os = "linux"))]
@@ -104,7 +105,7 @@ pub async fn inspect(declared: &BTreeMap<String, String>) -> Report {
                 detail: "This check certifies Linux systemd detached-job prerequisites only.",
                 action: None,
             }],
-            ok: false,
+            healthy: false,
         }
     }
 }

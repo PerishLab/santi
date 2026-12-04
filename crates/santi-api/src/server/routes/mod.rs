@@ -237,7 +237,7 @@ pub async fn health(State(service): State<Service>) -> impl IntoResponse {
     (
         status,
         Json(Health {
-            ok: !degraded,
+            healthy: !degraded,
             degraded,
             service: "santi-api".to_string(),
             incidents: i64::try_from(incidents).unwrap_or(i64::MAX),

@@ -23,13 +23,13 @@ async fn settled() {
         .selection("strand_test", &default(), LIMITS)
         .await
         .expect("completed tool exchange can be compacted during the next exchange");
-    assert_eq!(choice.range.first, "s0");
+    assert_eq!(choice.range.head, "s0");
     assert_eq!(choice.range.last, "r0");
     let report = store
         .condense(Compact {
             tag: "compact_toolonly",
             strand: "strand_test",
-            first: &choice.range.first,
+            head: &choice.range.head,
             last: &choice.range.last,
             summary: "earlier shell finished",
             metadata: None,
@@ -90,7 +90,7 @@ async fn settled() {
         .expect("read compact")
         .expect("retained");
     assert_eq!(
-        (restored.first.as_str(), restored.last.as_str()),
+        (restored.head.as_str(), restored.last.as_str()),
         ("s0", "r0")
     );
 }
@@ -114,7 +114,7 @@ async fn unanchored() {
         .await
         .expect("complete tool-only exchange");
     assert_eq!(
-        (choice.range.first.as_str(), choice.range.last.as_str()),
+        (choice.range.head.as_str(), choice.range.last.as_str()),
         ("s0", "r1")
     );
     let preview = store
@@ -149,7 +149,7 @@ async fn latest() {
         .await
         .expect("range before the latest message");
     assert_eq!(
-        (choice.range.first.as_str(), choice.range.last.as_str()),
+        (choice.range.head.as_str(), choice.range.last.as_str()),
         ("m0", "m0")
     );
 }
@@ -188,7 +188,7 @@ async fn selectors() {
             .await
             .expect("legacy Message selectors normalize among Messages");
         assert_eq!(
-            (choice.range.first.as_str(), choice.range.last.as_str()),
+            (choice.range.head.as_str(), choice.range.last.as_str()),
             ("m0", "m0")
         );
         assert!(choice.requested.is_some());

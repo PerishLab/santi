@@ -93,7 +93,7 @@ impl Store {
                 if intake.pending.iter().any(|item| !current.contains(item)) {
                     return Ok(false);
                 }
-                let draft = Drain {
+                let draft = Begin {
                     turn: &intake.turn,
                     strand: &intake.strand,
                     trigger: santi_model::turn::Trigger::Send,

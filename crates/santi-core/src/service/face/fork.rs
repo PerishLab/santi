@@ -49,7 +49,7 @@ impl Service {
             None => self.store.branching(draft, validate).await?,
         };
         if let Err(error) = self.bequeath(&parent.id, &child.id) {
-            let nursery = self.strandhome(&child.id);
+            let nursery = self.placed(crate::workspace::Root::Strand, &child.id);
             if let Some(child_root) = nursery.parent() {
                 let _ = fs::remove_dir_all(child_root);
             } else {
@@ -65,8 +65,8 @@ impl Service {
     }
 
     fn bequeath(&self, parent: &str, child_strand_id: &str) -> Result<(), String> {
-        let parent = self.strandhome(parent);
-        let dir = self.strandhome(child_strand_id);
+        let parent = self.placed(crate::workspace::Root::Strand, parent);
+        let dir = self.placed(crate::workspace::Root::Strand, child_strand_id);
         if dir.exists() {
             return Err(format!(
                 "child strand workspace already exists: {}",
@@ -112,7 +112,7 @@ impl Service {
         let bucket = object::Bucket::new(&strand.soul, tag)?;
         let (retirement, jobs) = self.store.retire(tag).await?;
         let mut faults = Vec::new();
-        if let Some(home) = self.strandhome(tag).parent() {
+        if let Some(home) = self.placed(crate::workspace::Root::Strand, tag).parent() {
             faults.extend(remove(home).err());
         }
         faults.extend(self.objects().clear(&bucket).err());

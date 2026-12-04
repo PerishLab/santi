@@ -1,4 +1,4 @@
-use crate::context::budget::gauged;
+use crate::gauge::gauged;
 use crate::service::flow::failure::{Admission, Failure, Metadata, Operation, Persistence, Stage};
 use crate::service::{Service, address::Address, interrupt::Control, notice::Observation, timing};
 use santi_provider::Request;

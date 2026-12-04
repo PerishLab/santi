@@ -25,7 +25,7 @@ async fn reports() {
     let held = runtime(temp.path(), Some(120000));
 
     let report = paths.configured(&held).await.expect("doctor");
-    assert!(report.ok, "expected healthy: {report:?}");
+    assert!(report.healthy, "expected healthy: {report:?}");
     let provider = report.provider.expect("provider report");
     assert_eq!(provider.scenario.as_deref(), Some("gateway/family/review"));
     assert_eq!(provider.kind.as_deref(), Some("openai_responses"));
@@ -55,7 +55,7 @@ async fn rebase() {
     held.inference.effort = Some("high".into());
 
     let report = paths.configured(&held).await.expect("doctor");
-    assert!(report.ok, "expected healthy: {report:?}");
+    assert!(report.healthy, "expected healthy: {report:?}");
     let provider = report.provider.expect("provider report");
     assert_eq!(provider.scenario.as_deref(), Some("gateway/family/review"));
     assert_eq!(provider.model.as_deref(), Some("gpt-5.5"));
@@ -81,9 +81,9 @@ async fn rejects() {
     let held = runtime(temp.path(), None);
 
     let report = paths.configured(&held).await.expect("doctor");
-    assert!(!report.ok);
+    assert!(!report.healthy);
     let provider = report.provider.expect("provider report");
-    assert!(!provider.ok);
+    assert!(!provider.healthy);
     assert_eq!(provider.scenario.as_deref(), Some("gateway/family/review"));
     assert_eq!(
         provider.error.as_deref(),

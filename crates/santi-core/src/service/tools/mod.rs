@@ -29,7 +29,7 @@ struct Shell<'a> {
     call: &'a Call,
     effect: &'a str,
     limit: Option<usize>,
-    fixed: Option<shell::Args>,
+    fixed: Option<shell::Script>,
 }
 
 impl Service {
@@ -175,7 +175,7 @@ impl Service {
             .ok_or_else(|| "strand not found".to_string())?;
         let args = match call.name.as_str() {
             "feedback" => feedback::args(call, fixed),
-            _ => argued::<shell::Args>(&call.arguments),
+            _ => argued::<shell::Script>(&call.arguments),
         };
         let preparation = match args {
             Ok(args) => {
@@ -238,7 +238,12 @@ impl Service {
             ),
             bytes: output_limit,
             lines: self.rationed(strand).map(|budget| budget.lines),
-            saved: output_limit.map(|_| shell::Saved::at(self.strandhome(strand), &call.call)),
+            saved: output_limit.map(|_| {
+                shell::Saved::at(
+                    self.placed(crate::workspace::Root::Strand, strand),
+                    &call.call,
+                )
+            }),
         };
         match shell::ran(prepared, bounds, control).await {
             shell::Outcome::Expired(output) => {

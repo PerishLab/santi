@@ -4,10 +4,10 @@ use keel::{Op, Rank, form};
 use santi_model::effect;
 
 mod projection;
-mod types;
+mod record;
 mod write;
 
-pub use types::{Effect, Redemption};
+pub use record::{Effect, Redemption};
 
 impl Store {
     pub async fn uncertain(

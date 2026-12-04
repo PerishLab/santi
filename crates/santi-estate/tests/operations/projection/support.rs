@@ -11,15 +11,15 @@ pub const NOW: &str = "2026-10-27T00:00:00.000Z";
 const SUDO: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 pub struct Seat {
-    pub temp: tempfile::TempDir,
+    pub home: tempfile::TempDir,
     pub store: Store,
     pub core: Core<Sqlite>,
 }
 
 impl Seat {
     pub async fn new() -> Self {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("estate.sqlite");
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("estate.sqlite");
         let store = Store::bootstrap(&path, SUDO).await.unwrap();
         store.seed("soul_test", NOW).await.unwrap();
         store
@@ -47,7 +47,7 @@ impl Seat {
         let core = keel::bind(santi_estate::graph(), Sqlite::file(path).await.unwrap())
             .await
             .unwrap();
-        Self { temp, store, core }
+        Self { home, store, core }
     }
 
     pub async fn pair(&self, index: usize) {
@@ -106,7 +106,7 @@ impl Seat {
     }
 
     pub async fn damage(&self, sql: &str) {
-        let path = self.temp.path().join("estate.sqlite");
+        let path = self.home.path().join("estate.sqlite");
         let mut conn = SqliteConnection::connect_with(
             &SqliteConnectOptions::new()
                 .filename(path)

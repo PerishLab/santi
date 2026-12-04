@@ -107,7 +107,7 @@ impl World {
     }
     pub(super) async fn complete(&self) {
         self.store
-            .drain(Drain {
+            .drain(Begin {
                 turn: "turn_test",
                 strand: "strand_test",
                 trigger: turn::Trigger::System,

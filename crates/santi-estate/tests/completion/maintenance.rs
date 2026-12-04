@@ -18,7 +18,7 @@ fn invocation(index: usize, request: santi_model::compact::Exec) -> Invocation {
 
 fn request(first: Option<&str>) -> santi_model::compact::Exec {
     santi_model::compact::Exec {
-        first: first.map(str::to_string),
+        head: first.map(str::to_string),
         last: first.map(str::to_string),
         from: None,
         to: None,
@@ -48,7 +48,7 @@ async fn opened(store: &Store) -> String {
         .await
         .unwrap();
     let opening = store
-        .drain(santi_estate::Drain {
+        .drain(santi_estate::Begin {
             turn: "turn_research",
             strand: "strand_research",
             trigger: turn::Trigger::System,
@@ -122,7 +122,7 @@ async fn sequential() {
                 .condense(santi_estate::Compact {
                     tag: "compact_old",
                     strand: "strand_research",
-                    first: &first,
+                    head: &first,
                     last: &first,
                     summary: "old",
                     metadata: None,
@@ -186,7 +186,7 @@ async fn sequential() {
         assert_eq!(store.inboxes("strand_research").await.unwrap().len(), 1);
         assert!(matches!(
             store
-                .drain(santi_estate::Drain {
+                .drain(santi_estate::Begin {
                     turn: "turn_next",
                     strand: "strand_research",
                     trigger: turn::Trigger::System,

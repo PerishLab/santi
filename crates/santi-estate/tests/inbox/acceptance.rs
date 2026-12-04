@@ -1,5 +1,5 @@
 use super::*;
-use santi_estate::{Drain, Opening};
+use santi_estate::{Begin, Opening};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::Barrier;
 
@@ -110,7 +110,7 @@ async fn consume(store: Store, strand: String, ready: Arc<Barrier>) -> santi_est
     ready.wait().await;
     loop {
         let opened = store
-            .drain(Drain {
+            .drain(Begin {
                 turn: &format!("turn_{strand}"),
                 strand: &strand,
                 trigger: turn::Trigger::Send,

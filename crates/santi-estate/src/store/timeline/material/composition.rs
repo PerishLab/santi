@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
 impl Store {
-    pub async fn capture(&self, draft: Capture<'_>) -> Result<material::Context, String> {
+    pub async fn capture(&self, draft: Capture<'_>) -> Result<material::Composition, String> {
         self.core
             .batch(async |tx| Writer(tx).capture(draft).await)
             .await
@@ -36,7 +36,7 @@ impl Store {
             .map_err(read::error)
     }
 
-    pub async fn contexts(&self, strand: &str) -> Result<Vec<material::Context>, String> {
+    pub async fn contexts(&self, strand: &str) -> Result<Vec<material::Composition>, String> {
         self.core
             .batch(async |tx| {
                 let mut writer = Writer(tx);
@@ -61,7 +61,7 @@ impl Store {
         &self,
         strand: &str,
         id: &str,
-    ) -> Result<Option<material::Context>, String> {
+    ) -> Result<Option<material::Composition>, String> {
         self.core
             .batch(async |tx| {
                 let mut writer = Writer(tx);
@@ -109,7 +109,7 @@ impl Store {
 }
 
 impl Writer<'_, '_> {
-    async fn capture(&mut self, draft: Capture<'_>) -> Result<material::Context, Error> {
+    async fn capture(&mut self, draft: Capture<'_>) -> Result<material::Composition, Error> {
         let turn = read::need(self.0, "Turn", "tag", draft.turn).await?;
         let strand = int(&self.row("Turn", turn).await?, "strand")?;
         let row = self.row("Strand", strand).await?;
@@ -162,7 +162,7 @@ impl Writer<'_, '_> {
         self.context(&row).await
     }
 
-    async fn context(&mut self, row: &Row) -> Result<material::Context, Error> {
+    async fn context(&mut self, row: &Row) -> Result<material::Composition, Error> {
         let turn = text(&self.row("Turn", int(row, "turn")?).await?, "tag")?;
         let thinking = match row.int("thinking") {
             Some(key) => Some(text(&self.row("ThinkingSpan", key).await?, "tag")?),
@@ -188,7 +188,7 @@ impl Writer<'_, '_> {
                     .map_err(|e| Error::Adapt(e.to_string()))?,
             });
         }
-        Ok(material::Context {
+        Ok(material::Composition {
             id: text(row, "tag")?,
             turn,
             round: usize::try_from(int(row, "round")?).map_err(|e| Error::Adapt(e.to_string()))?,

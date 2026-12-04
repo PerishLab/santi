@@ -4,7 +4,7 @@ use super::*;
 use santi_core::service::interrupt as active;
 
 #[derive(serde::Deserialize)]
-pub struct Params {
+pub struct Filter {
     exclude: Option<String>,
 }
 
@@ -24,7 +24,7 @@ pub struct Params {
 pub async fn running(
     State(service): State<Service>,
     Path(soul): Path<String>,
-    Query(params): Query<Params>,
+    Query(params): Query<Filter>,
 ) -> Result<Json<active::Projection>, Problem> {
     service
         .running(&soul, params.exclude.as_deref())

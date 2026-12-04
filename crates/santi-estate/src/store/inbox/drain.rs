@@ -1,4 +1,4 @@
-use super::{Begun, Drain, Opening, Refusal, Store, read, receipt};
+use super::{Begin, Begun, Opening, Refusal, Store, read, receipt};
 use keel::adapt::db::Sqlite;
 use keel::{Op, Rank, Row, Tx, form};
 use santi_model::receipt as model;
@@ -7,11 +7,11 @@ use serde_json::{Value, json};
 mod absorb;
 pub use absorb::Intake;
 mod codec;
+mod record;
 mod recovery;
-mod types;
 mod writer;
 use codec::{Pending, aggregate, decode, trigger};
-use types::{Assigned, Message, Opened, Written};
+use record::{Assigned, Message, Opened, Written};
 
 pub(super) enum Mode {
     Drain,
@@ -23,7 +23,7 @@ struct Writer<'a, 'tx>(&'a mut Tx<'tx, Sqlite>);
 
 pub(super) async fn open(
     store: &Store,
-    draft: Drain<'_>,
+    draft: Begin<'_>,
     mode: Mode,
     effective: Option<&santi_model::inference::Effective>,
 ) -> Result<Opening, String> {
@@ -64,7 +64,7 @@ pub(super) async fn open(
 
 async fn run(
     tx: &mut Tx<'_, Sqlite>,
-    draft: Drain<'_>,
+    draft: Begin<'_>,
     mode: Mode,
     effective: Option<&santi_model::inference::Effective>,
 ) -> Result<Opened, keel::adapt::Error> {
@@ -194,7 +194,7 @@ impl Writer<'_, '_> {
     async fn pause(
         &mut self,
         strand: &Row,
-        draft: &Drain<'_>,
+        draft: &Begin<'_>,
         effective: Option<&santi_model::inference::Effective>,
     ) -> Result<Opened, keel::adapt::Error> {
         let content = serde_json::to_string(&santi_model::message::Content::text("<system_message>\nkind: context_maintenance\nstate: This strand is paused for context maintenance. Pending inbox input remains queued.\n</system_message>"))

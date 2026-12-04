@@ -28,7 +28,7 @@ pub(super) fn graph() -> Graph {
         .plug::<material::Change>()
         .plug::<material::Shared>()
         .plug::<material::Local>()
-        .plug::<material::Context>()
+        .plug::<material::Composition>()
         .plug::<material::Usage>();
     graph
         .plug::<catalog::Provider>()

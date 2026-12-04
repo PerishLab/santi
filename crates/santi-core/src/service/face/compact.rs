@@ -39,7 +39,7 @@ impl Service {
                 },
             )
             .await?;
-        let (from, to) = (&choice.range.first, &choice.range.last);
+        let (from, to) = (&choice.range.head, &choice.range.last);
         let before = self.estimate(provider.as_ref(), &strand.id).await?;
         let tag = crate::tag("compact");
         let mut preview = self.store.preview(&tag, &strand.id, from, to).await?;
@@ -66,7 +66,7 @@ impl Service {
             .condense(santi_estate::Compact {
                 tag: &tag,
                 strand: &strand.id,
-                first: from,
+                head: from,
                 last: to,
                 summary,
                 metadata: Some(&metadata),
@@ -162,7 +162,7 @@ impl Service {
         let mut request = self.prepare(provider, input, instructions, tools)?;
         provider.validate(&request)?;
         self.suffix(provider, &mut request);
-        Ok(crate::context::budget::gauged(&request, provider))
+        Ok(crate::gauge::gauged(&request, provider))
     }
 
     pub async fn page(
@@ -198,7 +198,7 @@ fn metadata(input: Forecast<'_>) -> serde_json::Value {
         json!({
             "start_seq": response.from,
             "end_seq": response.to,
-            "first": response.first,
+            "first": response.head,
             "last": response.last,
             "collapsed_count": response.collapsed,
             "absorbed": response.absorbed,

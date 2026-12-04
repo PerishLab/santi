@@ -6,8 +6,6 @@ mod alarms;
 mod basic;
 #[path = "service/compact.rs"]
 mod compact;
-#[path = "service/context/mod.rs"]
-mod context;
 #[path = "service/environment.rs"]
 mod environment;
 #[path = "service/execution.rs"]
@@ -16,6 +14,8 @@ mod execution;
 mod intake;
 #[path = "service/objects.rs"]
 mod objects;
+#[path = "service/window/mod.rs"]
+mod window;
 
 #[path = "service/support/mod.rs"]
 mod support;

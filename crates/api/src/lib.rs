@@ -41,7 +41,7 @@ pub async fn run() -> Result<()> {
             let (report, jobs) = doctor::inspect(storage, jobs)
                 .await
                 .map_err(anyhow::Error::msg)?;
-            let ok = report.ok && jobs.as_ref().is_none_or(|jobs| jobs.ok);
+            let ok = report.healthy && jobs.as_ref().is_none_or(|jobs| jobs.healthy);
             println!(
                 "{}",
                 serde_json::to_string_pretty(&doctor::Report::new(origin, report, jobs))?

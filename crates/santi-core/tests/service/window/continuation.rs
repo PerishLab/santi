@@ -1,12 +1,12 @@
+mod events;
 mod forecast;
 mod fork;
-mod helpers;
 mod maintenance;
 mod pressure;
 mod preview;
 mod refusal;
 mod session;
-mod toolonly;
+mod tools;
 
 use super::super::support::*;
 use santi_core::service::{self, Service};
@@ -183,7 +183,7 @@ async fn restores() {
     let store = santi_core::Store::open(config(&temp).database)
         .await
         .unwrap();
-    let spans = store.thinkings(&strand.id).await.unwrap();
+    let spans = store.spans(&strand.id).await.unwrap();
     let saved = spans
         .iter()
         .find(|span| {
@@ -270,7 +270,7 @@ async fn compacts() {
         .exec(
             &strand.id,
             compact::Exec {
-                first: Some(first),
+                head: Some(first),
                 last: Some(last),
                 from: None,
                 to: None,

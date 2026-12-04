@@ -135,7 +135,7 @@ async fn isolates() {
         let opening = service
             .store
             .begin(
-                santi_estate::Drain {
+                santi_estate::Begin {
                     turn: "turn_new",
                     strand: "strand_research",
                     trigger: crate::turn::Trigger::System,

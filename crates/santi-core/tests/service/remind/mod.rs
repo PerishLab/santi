@@ -249,7 +249,7 @@ async fn rearms() {
         .exec(
             &held.strand,
             compact::Exec {
-                first: Some("msg_first".into()),
+                head: Some("msg_first".into()),
                 last: Some("msg_first".into()),
                 from: None,
                 to: None,

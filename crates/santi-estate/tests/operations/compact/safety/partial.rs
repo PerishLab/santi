@@ -10,7 +10,7 @@ async fn partial() {
         .condense(Compact {
             tag: "compact_tail",
             strand: "strand_test",
-            first: "m2",
+            head: "m2",
             last: "m3",
             summary: "tail",
             metadata: None,

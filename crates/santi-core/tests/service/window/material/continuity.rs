@@ -12,7 +12,7 @@ async fn compact() {
         .exec(
             &fixture.strand,
             santi_core::compact::Exec {
-                first: Some(first),
+                head: Some(first),
                 last: Some(last),
                 from: None,
                 to: None,
