@@ -33,6 +33,36 @@ pub const MEMORY: usize = 32_768;
 pub const RETENTION: u64 = 7 * 24 * 60 * 60;
 
 #[derive(Clone)]
+struct Region {
+    gate: radicula_lock::Gate,
+    runtime: radicula_lock::tokio::Tokio,
+}
+
+impl Region {
+    fn new(factory: &radicula_lock::Factory, key: &str) -> Result<Self, String> {
+        let gate = factory
+            .gate(key, radicula_lock::Policy::EXCLUSIVE)
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
+            runtime: gate.tokio(),
+            gate,
+        })
+    }
+
+    fn tokio(&self) -> radicula_lock::tokio::Tokio {
+        self.runtime.clone()
+    }
+}
+
+impl std::ops::Deref for Region {
+    type Target = radicula_lock::Gate;
+
+    fn deref(&self) -> &Self::Target {
+        &self.gate
+    }
+}
+
+#[derive(Clone)]
 pub struct Service {
     pub(crate) store: Store,
     pub(crate) context: radicula_context::Context,
@@ -42,7 +72,7 @@ pub struct Service {
     pub(crate) config: Config,
     renders: Arc<Mutex<HashMap<render::Key, crate::render::View>>>,
     library: Arc<crate::library::Catalog>,
-    binding: radicula_lock::Gate,
+    binding: Region,
     streams: broadcast::Sender<stream::Event>,
     activity: Arc<activity::State>,
     errors: broadcast::Sender<Transition>,
@@ -53,7 +83,7 @@ pub struct Service {
     memory: usize,
     identities: Arc<BTreeMap<String, crate::soul::Identity>>,
     settlements: Arc<Mutex<HashMap<String, Settlement>>>,
-    pressure: radicula_lock::Gate,
+    pressure: Region,
     closing: Arc<AtomicBool>,
     controls: Arc<Mutex<HashMap<String, interrupt::Control>>>,
     refusals: Arc<Mutex<HashMap<String, usize>>>,
@@ -118,12 +148,8 @@ impl Service {
             .await?
             > 0;
         let domain = radicula_lock::Factory::memory();
-        let binding = domain
-            .gate("binding", radicula_lock::Policy::EXCLUSIVE)
-            .map_err(|error| error.to_string())?;
-        let pressure = domain
-            .gate("pressure", radicula_lock::Policy::EXCLUSIVE)
-            .map_err(|error| error.to_string())?;
+        let binding = Region::new(&domain, "binding")?;
+        let pressure = Region::new(&domain, "pressure")?;
         let service = Self {
             store,
             context,
