@@ -123,7 +123,7 @@ impl Store {
         decode(self, &row).await.map(Some)
     }
 
-    pub async fn thinkings(&self, strand: &str) -> Result<Vec<thinking::Span>, String> {
+    pub async fn spans(&self, strand: &str) -> Result<Vec<thinking::Span>, String> {
         let strand = read::one(&self.core, "Strand", "tag", strand)
             .await?
             .ok_or_else(|| "strand not found".to_string())?;

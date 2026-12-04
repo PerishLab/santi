@@ -39,7 +39,7 @@ pub struct Snapshot {
     pub turns: Vec<crate::turn::Turn>,
     pub thinking: Vec<crate::thinking::Span>,
     #[serde(default)]
-    pub contexts: Vec<crate::material::Context>,
+    pub contexts: Vec<crate::material::Composition>,
     pub calls: Vec<crate::tool::Call>,
     pub results: Vec<crate::tool::Reply>,
     pub compacts: Vec<crate::compact::Compact>,

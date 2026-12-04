@@ -92,7 +92,7 @@ pub(super) async fn populate(store: &Store, strand: &str) {
         .condense(Compact {
             tag: &id("compact"),
             strand,
-            first: &id("message"),
+            head: &id("message"),
             last: &id("message"),
             summary: "summary",
             metadata: None,

@@ -63,7 +63,7 @@ async fn shared() {
 async fn appended() {
     let seat = Seat::new().await;
     seat.pair(0).await;
-    let reader = Store::open(seat.temp.path().join("estate.sqlite"))
+    let reader = Store::open(seat.home.path().join("estate.sqlite"))
         .await
         .unwrap();
     assert_eq!(reader.entries("strand_test").await.unwrap().len(), 2);
@@ -94,7 +94,7 @@ async fn retired() {
     let seat = Seat::new().await;
     seat.pair(0).await;
     seat.store.complete("turn_test", 2, NOW).await.unwrap();
-    let reader = Store::open(seat.temp.path().join("estate.sqlite"))
+    let reader = Store::open(seat.home.path().join("estate.sqlite"))
         .await
         .unwrap();
     assert_eq!(reader.entries("strand_test").await.unwrap().len(), 2);

@@ -210,7 +210,7 @@ async fn inspection() {
         .expect("inspect")
         .expect("retained");
     assert_eq!(history.incident.occurrences, 3);
-    assert_eq!(history.incident.first.message, "first");
+    assert_eq!(history.incident.opened.message, "first");
     assert_eq!(history.incident.latest.message, "latest");
     assert_eq!(history.transitions.len(), 2);
     assert_eq!(history.transitions[0].kind, Kind::Opened);

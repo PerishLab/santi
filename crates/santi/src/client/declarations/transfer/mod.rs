@@ -1,6 +1,6 @@
 mod graph;
 mod kind;
-mod legacy;
+mod prior;
 #[cfg(test)]
 mod tests;
 
@@ -61,7 +61,7 @@ pub(super) async fn import(
 ) -> Result<()> {
     let source = std::fs::read_to_string(input.file).context("read import file")?;
     let (desired, coverage) = match input.mapping {
-        Some(path) => legacy::convert(
+        Some(path) => prior::convert(
             &source,
             &std::fs::read_to_string(path).context("read mapping")?,
         )?,

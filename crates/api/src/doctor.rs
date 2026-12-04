@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::config::context::Origin;
+use crate::config::origin::Origin;
 use santi_api::ops::Doctor;
 
 pub async fn inspect(
@@ -61,7 +61,7 @@ impl Report {
         if report
             .provider
             .as_ref()
-            .is_some_and(|provider| !provider.ok)
+            .is_some_and(|provider| !provider.healthy)
         {
             actions.push("Check the scenario, its preferred candidate and custody, and supply any referenced variables to this process; a service's environment is not inherited by this command.");
         }

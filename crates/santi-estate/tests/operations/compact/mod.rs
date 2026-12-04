@@ -1,4 +1,4 @@
-mod legacy;
+mod prior;
 mod safety;
 mod selection;
 
@@ -98,14 +98,14 @@ async fn compacts() {
         .expect("preview");
     assert!(preview.dry);
     assert_eq!((preview.from, preview.to, preview.collapsed), (1, 4, 4));
-    assert_eq!(preview.first, "message_first");
+    assert_eq!(preview.head, "message_first");
     assert_eq!(preview.last, "message_last");
 
     store
         .condense(Compact {
             tag: "compact_inner",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_first",
             summary: "inner",
             metadata: None,
@@ -119,7 +119,7 @@ async fn compacts() {
         .condense(Compact {
             tag: "compact_stale",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_last",
             summary: "stale",
             metadata: Some(&stale),
@@ -152,7 +152,7 @@ async fn compacts() {
         .condense(Compact {
             tag: "compact_outer",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_last",
             summary: "outer",
             metadata: Some(&metadata),
@@ -177,7 +177,7 @@ async fn compacts() {
             .condense(Compact {
                 tag: "compact_partial",
                 strand: "strand_test",
-                first: "message_last",
+                head: "message_last",
                 last: "message_last",
                 summary: "partial",
                 metadata: None,

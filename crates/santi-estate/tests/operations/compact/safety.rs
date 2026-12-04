@@ -1,6 +1,6 @@
 mod edge;
 mod partial;
-mod toolonly;
+mod tools;
 
 use std::collections::BTreeMap;
 
@@ -137,7 +137,7 @@ impl<'a> Writer<'a> {
 
 fn default() -> compact::Exec {
     compact::Exec {
-        first: None,
+        head: None,
         last: None,
         from: None,
         to: None,
@@ -150,7 +150,7 @@ fn default() -> compact::Exec {
 
 fn named(first: &str, last: &str) -> compact::Exec {
     compact::Exec {
-        first: Some(first.into()),
+        head: Some(first.into()),
         last: Some(last.into()),
         ..default()
     }
@@ -158,7 +158,7 @@ fn named(first: &str, last: &str) -> compact::Exec {
 
 fn absorbing(first: Option<&str>, last: Option<&str>, slots: &[&str]) -> compact::Exec {
     compact::Exec {
-        first: first.map(Into::into),
+        head: first.map(Into::into),
         last: last.map(Into::into),
         absorb: slots.iter().map(|slot| slot.to_string()).collect(),
         ..default()
@@ -226,7 +226,7 @@ async fn shrinks() {
         .selection("strand_test", &default(), LIMITS)
         .await
         .expect("default selection");
-    assert_eq!(choice.range.first, "m0");
+    assert_eq!(choice.range.head, "m0");
     assert_eq!(choice.range.last, "r0");
     assert_eq!(choice.requested, None);
 
@@ -235,7 +235,7 @@ async fn shrinks() {
         .await
         .expect("one eligible message remains legal");
     assert_eq!(
-        (one.range.first.as_str(), one.range.last.as_str()),
+        (one.range.head.as_str(), one.range.last.as_str()),
         ("m0", "m0")
     );
 }
@@ -261,7 +261,7 @@ async fn cuts() {
         .await
         .expect("whole exchange");
     assert_eq!(
-        (whole.range.first.as_str(), whole.range.last.as_str()),
+        (whole.range.head.as_str(), whole.range.last.as_str()),
         ("m0", "m2")
     );
 
@@ -274,7 +274,7 @@ async fn cuts() {
         .condense(Compact {
             tag: "compact_direct",
             strand: "strand_test",
-            first: "m1",
+            head: "m1",
             last: "m2",
             summary: "bypass",
             metadata: None,

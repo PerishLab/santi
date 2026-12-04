@@ -46,7 +46,7 @@ async fn occupy(store: &Store, tag: &str, first: &str, last: &str) {
         .condense(Compact {
             tag,
             strand: "strand_test",
-            first,
+            head: first,
             last,
             summary: "occupied",
             metadata: None,
@@ -59,7 +59,7 @@ async fn occupy(store: &Store, tag: &str, first: &str, last: &str) {
 
 fn exec(first: Option<&str>, last: Option<&str>, absorb: &[&str]) -> compact::Exec {
     compact::Exec {
-        first: first.map(Into::into),
+        head: first.map(Into::into),
         last: last.map(Into::into),
         from: None,
         to: None,
@@ -79,7 +79,7 @@ async fn accepted(store: &Store, request: &compact::Exec, limits: Limits) -> com
         .preview(
             "compact_preview",
             "strand_test",
-            &choice.range.first,
+            &choice.range.head,
             &choice.range.last,
         )
         .await
@@ -117,7 +117,7 @@ async fn recovered(store: &Store, request: &compact::Exec, code: &str, limits: L
 
 fn range(first: &str, last: &str) -> compact::Range {
     compact::Range {
-        first: first.into(),
+        head: first.into(),
         last: last.into(),
     }
 }
@@ -166,7 +166,7 @@ async fn hull() {
         .condense(Compact {
             tag: "compact_hull",
             strand: "strand_test",
-            first: &choice.range.first,
+            head: &choice.range.head,
             last: &choice.range.last,
             summary: "hull",
             metadata: None,

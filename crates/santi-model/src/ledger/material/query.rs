@@ -50,8 +50,8 @@ pub struct Page {
 pub enum View {
     State(super::State),
     Change(super::Change),
-    Context(super::Context),
-    Contexts { contexts: Vec<super::Context> },
+    Composition(super::Composition),
+    Compositions { contexts: Vec<super::Composition> },
     Page(Page),
     Material(Descriptor),
     Blob(Content),

@@ -25,8 +25,8 @@ pub(super) fn run() -> Result<(), String> {
     let directory = directory()?;
     let spec = files::directory(&directory).spec()?;
     verify(&spec)?;
-    let outlog = files::directory(&directory).log("stdout.log")?;
-    let errlog = files::directory(&directory).log("stderr.log")?;
+    let output = files::directory(&directory).log("stdout.log")?;
+    let errors = files::directory(&directory).log("stderr.log")?;
     let remaining = Arc::new(AtomicU64::new(spec.output));
     let exceeded = Arc::new(AtomicBool::new(false));
     #[cfg(target_os = "windows")]
@@ -76,14 +76,14 @@ pub(super) fn run() -> Result<(), String> {
         .ok_or_else(|| "job stderr pipe is unavailable".to_string())?;
     let out = copy(Sink {
         reader: stdout,
-        output: outlog,
+        output,
         remaining: remaining.clone(),
         exceeded: exceeded.clone(),
         directory: directory.clone(),
     });
     let err = copy(Sink {
         reader: stderr,
-        output: errlog,
+        output: errors,
         remaining,
         exceeded: exceeded.clone(),
         directory: directory.clone(),

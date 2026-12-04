@@ -96,7 +96,7 @@ impl<'a> Estate<'a> {
     }
 
     pub fn files(&self) -> Result<Vec<String>, String> {
-        let name = self.filename()?;
+        let name = self.name()?;
         let mut files = vec![name.clone()];
         for suffix in ["-wal", "-shm", "-journal"] {
             let candidate = self.0.with_file_name(format!("{name}{suffix}"));
@@ -109,7 +109,7 @@ impl<'a> Estate<'a> {
     }
 
     pub fn orphans(&self) -> Result<(), String> {
-        let name = self.filename()?;
+        let name = self.name()?;
         for suffix in ["-wal", "-shm", "-journal"] {
             let candidate = self.0.with_file_name(format!("{name}{suffix}"));
             if candidate.exists() {
@@ -147,11 +147,11 @@ impl<'a> Estate<'a> {
     pub fn source(&self) -> Result<String, String> {
         let parent = self.0.parent().unwrap_or_else(|| Path::new("."));
         let parent = std::fs::canonicalize(parent).map_err(|error| error.to_string())?;
-        Ok(parent.join(self.filename()?).display().to_string())
+        Ok(parent.join(self.name()?).display().to_string())
     }
 
     fn ready(&self) -> Result<PathBuf, String> {
-        let name = self.filename()?;
+        let name = self.name()?;
         let name = name
             .strip_prefix(".moving-")
             .ok_or_else(|| format!("invalid moving quarantine generation {name}"))?;
@@ -159,16 +159,16 @@ impl<'a> Estate<'a> {
     }
 
     fn root(&self) -> Result<PathBuf, String> {
-        let name = self.filename()?;
+        let name = self.name()?;
         Ok(self.0.with_file_name(format!("{name}.quarantine")))
     }
 
     fn sibling(&self, suffix: &str) -> Result<PathBuf, String> {
-        let name = self.filename()?;
+        let name = self.name()?;
         Ok(self.0.with_file_name(format!("{name}{suffix}")))
     }
 
-    fn filename(&self) -> Result<String, String> {
+    fn name(&self) -> Result<String, String> {
         self.0
             .file_name()
             .and_then(|name| name.to_str())

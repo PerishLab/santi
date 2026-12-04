@@ -22,10 +22,12 @@ pub enum Compact {
     Exec {
         #[arg(
             help = "First boundary id: fixed projected message or completed exchange reasoning anchor. Omit both --first and --last to collapse everything settled since the last occupied slot, keeping the most recent message live",
-            long,
+            long = "first",
+            id = "first",
+            value_name = "FIRST",
             requires = "last"
         )]
-        first: Option<String>,
+        head: Option<String>,
         #[arg(
             help = "Last boundary id: fixed projected message or completed exchange final result",
             long,
@@ -54,10 +56,12 @@ pub enum Compact {
     Capsule {
         #[arg(
             help = "First boundary id: fixed projected message or completed exchange reasoning anchor",
-            long,
+            long = "first",
+            id = "first",
+            value_name = "FIRST",
             conflicts_with = "from"
         )]
-        first: Option<String>,
+        head: Option<String>,
         #[arg(
             help = "Last boundary id: fixed projected message or completed exchange final result",
             long,

@@ -20,7 +20,8 @@ pub type Timestamp = String;
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Health {
-    pub ok: bool,
+    #[serde(rename = "ok")]
+    pub healthy: bool,
     pub service: String,
     pub degraded: bool,
     pub incidents: i64,

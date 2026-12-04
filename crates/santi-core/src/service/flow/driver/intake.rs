@@ -1,5 +1,5 @@
 use super::*;
-use crate::context::budget::gauged;
+use crate::gauge::gauged;
 use santi_provider::Provider;
 
 impl Service {

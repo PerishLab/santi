@@ -7,7 +7,7 @@ mod lifetime;
 mod support;
 
 use santi_estate::{
-    Arrival, Call, Drain, Effect, Message, Opening, Reply, Store, Strand, Thinking,
+    Arrival, Begin, Call, Effect, Message, Opening, Reply, Store, Strand, Thinking,
 };
 use santi_model::{message, strand, thinking, turn};
 
@@ -47,7 +47,7 @@ async fn timeline() {
         .await
         .expect("inbox");
     let Opening::Started(opened) = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_test",
             strand: &strand.id,
             trigger: turn::Trigger::System,
@@ -105,10 +105,7 @@ async fn timeline() {
         .expect("reply");
 
     assert_eq!(store.events(&strand.id).await.expect("events").len(), 1);
-    assert_eq!(
-        store.thinkings(&strand.id).await.expect("thinking").len(),
-        1
-    );
+    assert_eq!(store.spans(&strand.id).await.expect("thinking").len(), 1);
     assert_eq!(
         store.thought(&opened.turn.id).await.expect("thought").len(),
         1

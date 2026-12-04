@@ -1,9 +1,9 @@
 mod binding;
 mod catalog;
-mod context;
+mod composition;
 mod query;
 mod revision;
 pub use binding::*;
 pub use catalog::*;
-pub use context::*;
+pub use composition::*;
 pub use query::*;

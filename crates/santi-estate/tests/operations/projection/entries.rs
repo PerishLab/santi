@@ -176,7 +176,7 @@ async fn covered() {
         .condense(santi_estate::Compact {
             tag: "compact_test",
             strand: "strand_test",
-            first: "message_first",
+            head: "message_first",
             last: "message_last",
             summary: "summary",
             metadata: None,

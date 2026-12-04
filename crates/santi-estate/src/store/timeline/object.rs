@@ -11,7 +11,7 @@ pub struct Draft<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Object {
+pub struct Asset {
     pub strand: String,
     pub key: String,
     pub length: u64,
@@ -89,7 +89,7 @@ impl Store {
             .map_err(read::error)
     }
 
-    pub async fn objects(&self, strand: &str) -> Result<Vec<Object>, String> {
+    pub async fn objects(&self, strand: &str) -> Result<Vec<Asset>, String> {
         let Some(row) = read::one(&self.core, "Strand", "tag", strand).await? else {
             return Ok(Vec::new());
         };
@@ -105,7 +105,7 @@ impl Store {
         rows.rows()
             .iter()
             .map(|row| {
-                Ok(Object {
+                Ok(Asset {
                     strand: strand.to_string(),
                     key: read::text(row, "key")?.to_string(),
                     length: u64::try_from(read::int(row, "length")?)

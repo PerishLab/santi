@@ -127,7 +127,7 @@ async fn preserves() {
     drop(check);
     let compact = store.compact("compact_legacy").await.unwrap().unwrap();
     assert_eq!(
-        (compact.first.as_str(), compact.last.as_str()),
+        (compact.head.as_str(), compact.last.as_str()),
         ("message_legacy", "message_legacy")
     );
     let page = store.page(&compact.id, None, 0, 10).await.unwrap().unwrap();
@@ -148,7 +148,7 @@ async fn preserves() {
         .condense(Compact {
             tag: "compact_rewrite",
             strand: "strand_test",
-            first: "message_legacy",
+            head: "message_legacy",
             last: "message_legacy",
             summary: "new summary over the same original",
             metadata: None,

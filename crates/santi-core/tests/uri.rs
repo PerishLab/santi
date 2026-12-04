@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
-use santi_core::{SOULSPACE, STRANDSPACE, housed, parsed, soulward, strandward};
+use santi_core::{Root, SOULSPACE, STRANDSPACE, housed, parsed};
 
 #[test]
 fn builds() {
-    assert_eq!(soulward(), "soul://MEMORY.md");
-    assert_eq!(strandward(), "strand://MEMORY.md");
+    assert_eq!(Root::Soul.memory(), "soul://MEMORY.md");
+    assert_eq!(Root::Strand.memory(), "strand://MEMORY.md");
     assert_eq!(housed(SOULSPACE, "notes/today.md"), "soul://notes/today.md");
     assert_eq!(housed(STRANDSPACE, "/todo.md"), "strand://todo.md");
 }

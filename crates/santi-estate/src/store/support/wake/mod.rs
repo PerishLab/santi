@@ -2,10 +2,10 @@ use crate::store::inbox::offer;
 use crate::store::{Store, read};
 use keel::{Op, Rank, form};
 
+mod record;
 mod support;
-mod types;
+pub use record::{Lease, Wake};
 use support::*;
-pub use types::{Lease, Wake};
 
 const ROUNDS: i64 = 3;
 

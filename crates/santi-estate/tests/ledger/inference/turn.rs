@@ -1,5 +1,5 @@
 use super::super::{NOW, SUDO};
-use santi_estate::{Arrival, Begun, Drain, Opening, Store, Strand, Target, Turn};
+use santi_estate::{Arrival, Begin, Begun, Opening, Store, Strand, Target, Turn};
 use santi_model::inference::{Effective, Origin, Patch, Selection, Source};
 use santi_model::{message, receipt, turn};
 
@@ -21,8 +21,8 @@ pub(super) fn choice(scenario: &str, model: &str, effort: Option<&str>) -> Effec
     }
 }
 
-pub(super) fn draft(turn: &str) -> Drain<'_> {
-    Drain {
+pub(super) fn draft(turn: &str) -> Begin<'_> {
+    Begin {
         turn,
         strand: STRAND,
         trigger: turn::Trigger::System,

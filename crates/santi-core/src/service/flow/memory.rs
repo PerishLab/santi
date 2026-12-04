@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::{soulward, strand::Strand};
+use crate::{Root, strand::Strand};
 
 use super::super::{Service, drive};
 use crate::{ingest, message};
@@ -160,7 +160,7 @@ impl Service {
             return Ok(());
         }
 
-        let content = metaprompt(snapshot, policy);
+        let content = notice(snapshot, policy);
         let source =
             ingest::Source::new("runtime_memory_pressure").reference(maintenance.soul.clone());
         let inbox = crate::tag("inbox");
@@ -205,7 +205,7 @@ impl Service {
                                 .to_string(),
                             context: json!({
                                 "schema": "santi.error.soul_memory.v1",
-                                "source": soulward(),
+                                "source": Root::Soul.memory(),
                                 "source_bytes": snapshot.weight,
                                 "allowance_bytes": policy.allowance,
                                 "operator_threshold_bytes": policy.threshold,
@@ -242,14 +242,14 @@ impl Service {
     }
 }
 
-fn metaprompt(snapshot: &Snapshot, policy: Policy) -> message::Content {
+fn notice(snapshot: &Snapshot, policy: Policy) -> message::Content {
     message::Content::text(
         [
             "<system_message>".to_string(),
             "kind: soul_memory_maintenance".to_string(),
             "scope: soul".to_string(),
             "wake: true".to_string(),
-            format!("source: {}", soulward()),
+            format!("source: {}", Root::Soul.memory()),
             format!("source_sha256: {}", snapshot.sha256),
             format!("source_bytes: {}", snapshot.weight),
             format!("allowance_bytes: {}", policy.allowance),

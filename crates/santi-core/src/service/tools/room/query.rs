@@ -31,7 +31,7 @@ enum Kind {
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-struct Args {
+struct Lookup {
     kind: Kind,
     id: Option<String>,
     offset: usize,
@@ -43,7 +43,7 @@ impl Service {
         strand: &str,
         call: &Call,
     ) -> Result<Value, String> {
-        let args: Args = argued(&call.arguments)?;
+        let args: Lookup = argued(&call.arguments)?;
         match args.kind {
             Kind::Slots => self.slots(strand).await,
             Kind::Messages => self.headers(strand, args.offset).await,
@@ -58,7 +58,7 @@ impl Service {
             if let Some(span) = spans.iter().find(|span| span.compact == compact.id)
                 && !crate::service::face::compact::slots::covered(span, &spans)
             {
-                slots.push(json!({"id": compact.id, "first": compact.first, "last": compact.last, "from": span.from, "to": span.to, "bytes": compact.summary.len()}));
+                slots.push(json!({"id": compact.id, "first": compact.head, "last": compact.last, "from": span.from, "to": span.to, "bytes": compact.summary.len()}));
             }
         }
         slots.sort_by_key(|slot| slot["from"].as_i64());
@@ -81,7 +81,7 @@ impl Service {
         Ok(json!({"messages": page, "next": next}))
     }
 
-    async fn content(&self, strand: &str, args: Args) -> Result<Value, String> {
+    async fn content(&self, strand: &str, args: Lookup) -> Result<Value, String> {
         let id = args.id.as_deref().ok_or_else(|| {
             "query content requires id; query slots or messages for current references".to_string()
         })?;

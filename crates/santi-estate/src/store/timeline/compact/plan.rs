@@ -4,7 +4,7 @@ use santi_model::compact;
 
 pub(super) struct Plan {
     pub(super) strand: i64,
-    pub(super) first: i64,
+    pub(super) lead: i64,
     pub(super) last: i64,
     pub(super) head: String,
     pub(super) tail: String,
@@ -18,7 +18,7 @@ impl Plan {
     pub(super) fn report(&self, tag: &str, dry: bool) -> compact::Report {
         compact::Report {
             compact: tag.to_string(),
-            first: self.head.clone(),
+            head: self.head.clone(),
             last: self.tail.clone(),
             from: self.from,
             to: self.to,
@@ -45,14 +45,14 @@ impl Plan {
             .map(String::as_str)
             .collect::<Vec<_>>();
         Extent {
-            first: self.head.as_str(),
+            head: self.head.as_str(),
             last: self.tail.as_str(),
             from: self.from,
             to: self.to,
             absorbed,
             collapsed: self.collapsed,
         } == Extent {
-            first: expected.first.as_str(),
+            head: expected.head.as_str(),
             last: expected.last.as_str(),
             from: expected.from,
             to: expected.to,
@@ -64,7 +64,7 @@ impl Plan {
 
 #[derive(PartialEq)]
 struct Extent<'a> {
-    first: &'a str,
+    head: &'a str,
     last: &'a str,
     from: i64,
     to: i64,
@@ -130,7 +130,7 @@ pub(super) async fn build(
         .len() as i64;
     Ok(Plan {
         strand,
-        first: head.key,
+        lead: head.key,
         last: tail.key,
         head: head.tag.clone(),
         tail: tail.tag.clone(),

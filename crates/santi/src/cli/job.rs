@@ -52,10 +52,10 @@ pub enum Job {
         )]
         limit: Option<usize>,
         #[arg(
-            long,
+            long = "count",
             help = "Return the independent total count instead of a bounded row page"
         )]
-        count: bool,
+        census: bool,
     },
     #[command(about = "Get one soul-owned job")]
     Get { id: String },

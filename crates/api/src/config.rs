@@ -7,9 +7,9 @@ use santi_api::config::{Layout, Profile, env, home};
 use santi_api::runtime::{self, Runtime};
 use santi_core::soul;
 
-pub mod context;
 mod execution;
 mod memory;
+pub mod origin;
 mod webhook;
 pub use execution::Execution;
 pub use memory::Memory;
@@ -188,8 +188,8 @@ pub fn path(over: Option<&str>) -> PathBuf {
         .unwrap_or_else(|| home().join("santi.toml"))
 }
 
-pub fn origin(over: Option<&str>) -> Result<context::Origin, String> {
-    context::Origin::new(
+pub fn origin(over: Option<&str>) -> Result<origin::Origin, String> {
+    origin::Origin::new(
         path(over),
         over.is_some_and(|path| !path.trim().is_empty()),
         env("SANTI_CONFIG").is_some(),

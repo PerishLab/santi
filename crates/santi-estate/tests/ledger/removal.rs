@@ -214,7 +214,7 @@ async fn settled(store: &Store, strand: &str) {
         .await
         .expect("acknowledge job");
     let santi_estate::Opening::Started(started) = store
-        .drain(santi_estate::Drain {
+        .drain(santi_estate::Begin {
             turn: &format!("drain_{strand}"),
             strand,
             trigger: santi_model::turn::Trigger::Send,

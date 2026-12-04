@@ -173,7 +173,7 @@ async fn confines() {
     let marker = temp.path().join("feedback-effect");
     let provider = Arc::new(Budgeted {
         rounds: usize::MAX,
-        second: Some("feedback".into()),
+        later: Some("feedback".into()),
         ..Default::default()
     });
     let service = Service::open(

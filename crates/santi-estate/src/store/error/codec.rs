@@ -26,7 +26,7 @@ pub(super) fn incident(row: &Row, scope: &santi_error::Scope) -> Result<Incident
         exposure: serde_json::from_str(read::text(row, "exposure")?)
             .map_err(|error| error.to_string())?,
         scope: scope.clone(),
-        first: report(row, false)?,
+        opened: report(row, false)?,
         latest: report(row, true)?,
         occurrences: read::int(row, "occurrence_count")?,
         revision: read::int(row, "revision")?,

@@ -121,7 +121,7 @@ impl Store {
             messages: self.messages(&strand.id).await?,
             events: self.events(&strand.id).await?,
             turns: self.turns(&strand.id).await?,
-            thinking: self.thinkings(&strand.id).await?,
+            thinking: self.spans(&strand.id).await?,
             contexts: self.contexts(&strand.id).await?,
             calls: self.calls(&strand.id).await?,
             results: self.results(&strand.id).await?,

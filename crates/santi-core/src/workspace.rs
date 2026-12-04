@@ -16,12 +16,13 @@ pub struct Uri {
     pub path: PathBuf,
 }
 
-pub fn soulward() -> String {
-    housed(SOULSPACE, MEMORY)
-}
-
-pub fn strandward() -> String {
-    housed(STRANDSPACE, MEMORY)
+impl Root {
+    pub fn memory(self) -> String {
+        match self {
+            Self::Soul => housed(SOULSPACE, MEMORY),
+            Self::Strand => housed(STRANDSPACE, MEMORY),
+        }
+    }
 }
 
 pub fn housed(root: &str, path: &str) -> String {

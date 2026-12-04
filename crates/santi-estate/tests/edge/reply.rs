@@ -7,7 +7,7 @@ mod world;
 use world::World;
 
 #[tokio::test]
-async fn takeover() {
+async fn adopt() {
     let world = World::new().await;
     assert!(world.accept("inbox_test", "digest").await.unwrap().inserted);
     assert!(

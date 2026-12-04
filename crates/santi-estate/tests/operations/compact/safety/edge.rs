@@ -33,7 +33,7 @@ async fn pending() {
         .await
         .expect("safe initial fallback");
     assert_eq!(
-        (fallback.range.first.as_str(), fallback.range.last.as_str()),
+        (fallback.range.head.as_str(), fallback.range.last.as_str()),
         ("m0", "m0")
     );
 }
@@ -70,7 +70,7 @@ async fn bounded() {
         .await
         .expect("earliest safe range");
     assert_eq!(
-        (earliest.range.first.as_str(), earliest.range.last.as_str()),
+        (earliest.range.head.as_str(), earliest.range.last.as_str()),
         ("m0", "m0")
     );
     writer
@@ -113,7 +113,7 @@ async fn relations() {
         .await
         .expect("anchor and text together");
     assert_eq!(
-        (whole.range.first.as_str(), whole.range.last.as_str()),
+        (whole.range.head.as_str(), whole.range.last.as_str()),
         ("pre", "text")
     );
 
@@ -133,12 +133,12 @@ async fn relations() {
     old.fixed("m4", message::Role::Soul, "soul_test", "latest")
         .await;
 
-    let textonly = legacy
+    let text = legacy
         .selection("strand_test", &named("m0", "m1"), LIMITS)
         .await
         .expect("legacy text alone");
     assert_eq!(
-        (textonly.range.first.as_str(), textonly.range.last.as_str()),
+        (text.range.head.as_str(), text.range.last.as_str()),
         ("m0", "m1")
     );
     old.refuse(&named("m1", "m2"), "[compact.exchange]").await;
@@ -147,7 +147,7 @@ async fn relations() {
         .await
         .expect("whole legacy exchange");
     assert_eq!(
-        (enclosed.range.first.as_str(), enclosed.range.last.as_str()),
+        (enclosed.range.head.as_str(), enclosed.range.last.as_str()),
         ("m0", "m3")
     );
 }
@@ -194,7 +194,7 @@ async fn hull() {
         .condense(Compact {
             tag: "compact_a",
             strand: "strand_test",
-            first: "m0",
+            head: "m0",
             last: "m0",
             summary: "occupied",
             metadata: None,
@@ -219,7 +219,7 @@ async fn hull() {
         .await
         .expect("absorb-only");
     assert_eq!(
-        (alone.range.first.as_str(), alone.range.last.as_str()),
+        (alone.range.head.as_str(), alone.range.last.as_str()),
         ("m0", "m0")
     );
     let hull = store
@@ -231,14 +231,14 @@ async fn hull() {
         .await
         .expect("safe hull");
     assert_eq!(
-        (hull.range.first.as_str(), hull.range.last.as_str()),
+        (hull.range.head.as_str(), hull.range.last.as_str()),
         ("m0", "m3")
     );
     let inward = store
         .selection("strand_test", &default(), LIMITS)
         .await
         .expect("default skips the unsafe left candidate");
-    assert_eq!(inward.range.first, "s0");
+    assert_eq!(inward.range.head, "s0");
     assert_eq!(inward.range.last, "m3");
 }
 

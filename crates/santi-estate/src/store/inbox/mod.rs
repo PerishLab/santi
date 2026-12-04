@@ -11,46 +11,46 @@ mod drain;
 pub use drain::Intake;
 mod edge;
 pub(in crate::store) mod receipt;
-mod types;
+mod record;
 pub(in crate::store) mod write;
 
 pub(in crate::store) use edge::receipt;
 pub use edge::{Acceptance, Accepted, Downstream, Replay, Webhook};
-pub use types::{Arrival, Begun, Drain, Inbox, Notice, Offer, Opening, Receipt, Refusal};
+pub use record::{Arrival, Begin, Begun, Inbox, Notice, Offer, Opening, Receipt, Refusal};
 pub(in crate::store) use write::offer;
 
 impl Store {
-    pub async fn drain(&self, draft: Drain<'_>) -> Result<Opening, String> {
+    pub async fn drain(&self, draft: Begin<'_>) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Drain, None).await
     }
 
     pub async fn begin(
         &self,
-        draft: Drain<'_>,
+        draft: Begin<'_>,
         effective: &santi_model::inference::Effective,
     ) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Drain, Some(effective)).await
     }
 
-    pub async fn pause(&self, draft: Drain<'_>) -> Result<Opening, String> {
+    pub async fn pause(&self, draft: Begin<'_>) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Maintenance, None).await
     }
 
     pub async fn hold(
         &self,
-        draft: Drain<'_>,
+        draft: Begin<'_>,
         effective: &santi_model::inference::Effective,
     ) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Maintenance, Some(effective)).await
     }
 
-    pub async fn redrive(&self, draft: Drain<'_>) -> Result<Opening, String> {
+    pub async fn retry(&self, draft: Begin<'_>) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Redrive, None).await
     }
 
     pub async fn resume(
         &self,
-        draft: Drain<'_>,
+        draft: Begin<'_>,
         effective: &santi_model::inference::Effective,
     ) -> Result<Opening, String> {
         drain::open(self, draft, drain::Mode::Redrive, Some(effective)).await

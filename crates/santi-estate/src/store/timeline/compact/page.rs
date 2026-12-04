@@ -40,7 +40,7 @@ pub(super) async fn read(store: &Store, query: Query<'_>) -> Result<Option<compa
     let take = query.size.max(0) as usize;
     Ok(Some(compact::Page {
         compact: compact.id,
-        first: compact.first,
+        head: compact.head,
         last: compact.last,
         total,
         index: query.index,

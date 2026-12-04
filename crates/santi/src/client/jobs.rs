@@ -233,12 +233,12 @@ pub(super) async fn query(query: Query<'_, '_>, command: Job) -> Result<()> {
         all,
         state,
         limit,
-        count,
+        census,
     } = command
     else {
         bail!("expected job query command");
     };
-    if count && limit.is_some() {
+    if census && limit.is_some() {
         bail!("--limit and --count cannot be combined");
     }
     let strand = if all {
@@ -256,7 +256,7 @@ pub(super) async fn query(query: Query<'_, '_>, command: Job) -> Result<()> {
     let mut body = serde_json::json!({
         "all_strands": strand.is_none(),
         "state": state,
-        "count": count,
+        "count": census,
     });
     if let Some(strand) = &strand {
         body["strand"] = serde_json::json!(strand);

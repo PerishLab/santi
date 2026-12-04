@@ -19,7 +19,7 @@ async fn identity() {
         .exec(
             &strand.id,
             compact::Exec {
-                first: Some(messages.first().unwrap().message.id.clone()),
+                head: Some(messages.first().unwrap().message.id.clone()),
                 last: Some(messages.last().unwrap().message.id.clone()),
                 from: None,
                 to: None,

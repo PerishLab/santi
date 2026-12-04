@@ -21,7 +21,7 @@ async fn exercise(capsule: bool) {
     let first = messages.first().unwrap().message.id.clone();
     let last = messages.last().unwrap().message.id.clone();
     let request = compact::Exec {
-        first: Some(first),
+        head: Some(first),
         last: Some(last),
         from: None,
         to: None,

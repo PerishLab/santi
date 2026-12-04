@@ -45,7 +45,7 @@ pub(super) fn asked(call: &Call) -> Result<compact::Exec, String> {
         .ok_or_else(|| "compact requires a summary".to_string())?
         .to_string();
     Ok(compact::Exec {
-        first: text(value, "first"),
+        head: text(value, "first"),
         last: text(value, "last"),
         from: None,
         to: None,

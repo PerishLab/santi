@@ -50,7 +50,7 @@ async fn occurrences() {
         .condense(Compact {
             tag: "compact_inside",
             strand: "strand_parent",
-            first: "message_one",
+            head: "message_one",
             last: "message_two",
             summary: "inside",
             metadata: Some(&serde_json::json!({"source": "parent"})),
@@ -63,7 +63,7 @@ async fn occurrences() {
         .condense(Compact {
             tag: "compact_crossing",
             strand: "strand_parent",
-            first: "message_three",
+            head: "message_three",
             last: "message_four",
             summary: "crossing",
             metadata: None,

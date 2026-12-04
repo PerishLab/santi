@@ -211,7 +211,7 @@ async fn assembles() {
         .condense(Compact {
             tag: "compact_test",
             strand: "strand_test",
-            first,
+            head: first,
             last,
             summary: "summary",
             metadata: Some(&metadata),

@@ -9,10 +9,11 @@ impl Service {
     pub(super) async fn prepared(
         &self,
         origin: Origin<&str>,
-        args: shell::Args,
+        args: shell::Script,
     ) -> Result<shell::Prepared, String> {
-        std::fs::create_dir_all(self.soulhome(origin.soul)).map_err(|error| error.to_string())?;
-        std::fs::create_dir_all(self.strandhome(origin.strand))
+        std::fs::create_dir_all(self.placed(workspace::Root::Soul, origin.soul))
+            .map_err(|error| error.to_string())?;
+        std::fs::create_dir_all(self.placed(workspace::Root::Strand, origin.strand))
             .map_err(|error| error.to_string())?;
         let cwd = self.situated(origin.strand, origin.soul, args.cwd.as_deref())?;
         std::fs::create_dir_all(&cwd).map_err(|error| error.to_string())?;
@@ -35,8 +36,14 @@ impl Service {
         }
         command
             .envs(environment)
-            .env("SANTI_SOUL_MEMORY_DIR", self.soulhome(origin.soul))
-            .env("SANTI_STRAND_MEMORY_DIR", self.strandhome(origin.strand))
+            .env(
+                "SANTI_SOUL_MEMORY_DIR",
+                self.placed(workspace::Root::Soul, origin.soul),
+            )
+            .env(
+                "SANTI_STRAND_MEMORY_DIR",
+                self.placed(workspace::Root::Strand, origin.strand),
+            )
             .env("SANTI_SOUL_ID", origin.soul)
             .env("SANTI_STRAND_ID", origin.strand)
             .env("SANTI_TURN_ID", origin.turn)
@@ -61,8 +68,8 @@ impl Service {
         };
         let uri = parsed(cwd)?;
         let root = match uri.root {
-            workspace::Root::Soul => self.soulhome(soul),
-            workspace::Root::Strand => self.strandhome(strand),
+            workspace::Root::Soul => self.placed(workspace::Root::Soul, soul),
+            workspace::Root::Strand => self.placed(workspace::Root::Strand, strand),
         };
         let path = root.join(uri.path);
         self.retained(strand, soul, &path)?;
@@ -93,10 +100,6 @@ impl Service {
         PathBuf::from(&self.config.execution)
     }
 
-    pub(in crate::service) fn soulhome(&self, soul: &str) -> PathBuf {
-        self.runtime().join("souls").join(soul).join("memory")
-    }
-
     pub(in crate::service) fn memoir(&self, soul: &str) -> PathBuf {
         self.runtime()
             .join("souls")
@@ -105,12 +108,16 @@ impl Service {
             .join(crate::workspace::MEMORY)
     }
 
-    pub(in crate::service) fn strandhome(&self, strand: &str) -> PathBuf {
-        self.runtime().join("strands").join(strand).join("memory")
+    pub(in crate::service) fn placed(&self, root: workspace::Root, id: &str) -> PathBuf {
+        match root {
+            workspace::Root::Soul => self.runtime().join("souls").join(id).join("memory"),
+            workspace::Root::Strand => self.runtime().join("strands").join(id).join("memory"),
+        }
     }
 
     pub(in crate::service) fn journal(&self, strand: &str) -> PathBuf {
-        self.strandhome(strand).join("MEMORY.md")
+        self.placed(workspace::Root::Strand, strand)
+            .join("MEMORY.md")
     }
 
     pub(in crate::service) fn charter(&self) -> PathBuf {

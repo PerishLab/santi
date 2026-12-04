@@ -181,7 +181,7 @@ impl jobs::Supervisor for Launchd {
     }
 
     fn acknowledge(&self, launch: &jobs::Launch) -> Result<(), String> {
-        bootout(&self.target(&launch.sidecar))
+        unload(&self.target(&launch.sidecar))
     }
 }
 
@@ -216,7 +216,7 @@ fn stamp(held: &BTreeMap<String, String>) -> Option<&str> {
         .map(String::as_str)
 }
 
-fn bootout(target: &str) -> Result<(), String> {
+fn unload(target: &str) -> Result<(), String> {
     let output = Command::new("launchctl")
         .args(["bootout", target])
         .output()

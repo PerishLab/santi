@@ -3,8 +3,8 @@ use keel::adapt::{Error, db::Sqlite};
 use keel::{Op, Rank, Row, Tx, form};
 use santi_model::{environ::Scope, material};
 
-#[path = "context.rs"]
-mod context;
+#[path = "composition.rs"]
+mod composition;
 #[path = "journal.rs"]
 mod journal;
 #[path = "reader.rs"]

@@ -26,11 +26,11 @@ pub(super) fn condensed(compact: &compact::Compact, fallback: Range) -> String {
         "source_trust": noted(metadata, "source_trust")
             .unwrap_or(if capsuled { "caller_declared" } else { "not_declared" }),
         "covered_entry_range": {
-            "first": compact.first,
+            "first": compact.head,
             "last": compact.last,
         },
         "covered_message_range": {
-            "first": compact.first,
+            "first": compact.head,
             "last": compact.last,
         },
         "covered_strand_seq": {
@@ -172,7 +172,7 @@ mod tests {
             id: "compact_current".into(),
             strand: "strand_test".into(),
             summary: "retained summary".into(),
-            first: "message_first".into(),
+            head: "message_first".into(),
             last: "message_last".into(),
             created: None,
             metadata: Some(

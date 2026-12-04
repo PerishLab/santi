@@ -6,7 +6,7 @@ impl Scope {
         let carried = self.spans.iter().map(|span| span.bytes).sum::<usize>();
         let weight = request.summary.trim().len();
         let absorbing =
-            !request.absorb.is_empty() || request.first.is_some() || request.from.is_some();
+            !request.absorb.is_empty() || request.head.is_some() || request.from.is_some();
         if carried.saturating_add(weight) > limits.settled && !absorbing {
             return Err(format!(
                 "[compact.bytes] compact refused: the settled part of this strand already carries {carried} bytes and this summary adds {weight}, past the {} the compacted timeline may hold; write a shorter summary, or absorb existing slots so this one replaces rather than adds",

@@ -33,7 +33,7 @@ pub(super) async fn build(
         {
             continue;
         }
-        let from = seat(&seats, &compact.first)?;
+        let from = seat(&seats, &compact.head)?;
         let to = seat(&seats, &compact.last)?;
         overlays.push(Overlay {
             from,

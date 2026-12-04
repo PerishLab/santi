@@ -104,7 +104,7 @@ async fn effects(
 pub(super) async fn bind(
     tx: &mut Tx<'_, Sqlite>,
     receipts: Vec<String>,
-    draft: &Drain<'_>,
+    draft: &Begin<'_>,
 ) -> Result<(), keel::adapt::Error> {
     for inbox in receipts {
         receipt::shift(

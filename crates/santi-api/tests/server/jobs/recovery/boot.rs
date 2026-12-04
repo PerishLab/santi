@@ -4,7 +4,7 @@ use std::time::Duration;
 use tokio::time::sleep;
 
 #[tokio::test]
-async fn coldstart() {
+async fn boot() {
     let temp = tempfile::tempdir().expect("temp dir");
     let supervisor = Arc::new(Fake {
         launches: Mutex::new(0),

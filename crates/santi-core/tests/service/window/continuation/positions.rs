@@ -26,7 +26,7 @@ async fn projection() {
         .condense(Compact {
             tag: "compact_inside",
             strand: &parent.id,
-            first: &messages.first().expect("first").message.id,
+            head: &messages.first().expect("first").message.id,
             last: &messages.last().expect("last").message.id,
             summary: "inside",
             metadata: None,
@@ -52,7 +52,7 @@ async fn projection() {
         .condense(Compact {
             tag: "compact_crossing",
             strand: &parent.id,
-            first: &messages[offset].message.id,
+            head: &messages[offset].message.id,
             last: &messages.last().expect("last").message.id,
             summary: "crossing",
             metadata: None,

@@ -10,7 +10,8 @@ pub struct Compact {
     pub id: String,
     pub strand: String,
     pub summary: String,
-    pub first: String,
+    #[serde(rename = "first")]
+    pub head: String,
     pub last: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created: Option<Timestamp>,
@@ -22,7 +23,8 @@ pub struct Compact {
 #[schema(as = compact::Exec, description = "first/last select fixed messages or proven complete tool-exchange endpoints by record ID; from/to retain Message sequence semantics. Omit selectors to compact settled history while retaining the latest Message and live exchange.")]
 pub struct Exec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub first: Option<String>,
+    #[serde(rename = "first")]
+    pub head: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -52,7 +54,8 @@ pub struct Capsule {
 #[schema(as = compact::Report)]
 pub struct Report {
     pub compact: String,
-    pub first: String,
+    #[serde(rename = "first")]
+    pub head: String,
     pub last: String,
     pub from: i64,
     pub to: i64,
@@ -75,7 +78,8 @@ pub struct Report {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[schema(as = compact::Range, description = "Boundary record IDs. A boundary is a fixed projected Message or proven complete exchange endpoint; these are not arbitrary timeline positions.")]
 pub struct Range {
-    pub first: String,
+    #[serde(rename = "first")]
+    pub head: String,
     pub last: String,
 }
 
@@ -98,7 +102,8 @@ pub struct Entry {
 #[schema(as = compact::Page)]
 pub struct Page {
     pub compact: String,
-    pub first: String,
+    #[serde(rename = "first")]
+    pub head: String,
     pub last: String,
     pub total: i64,
     #[serde(rename = "page_index")]

@@ -7,11 +7,10 @@ pub fn graph() -> keel::Graph {
 }
 
 pub use store::{
-    Abort, Acceptance, Accepted, Arrival, Attempt, Attention, Begun, Bind, Bootstrap, Call,
-    Capability, Capture, Compact, Completion, Downstream, Drain, Edit, Effect, Environ,
-    Environment, Expired, Failure, Fault, Finish, Fork, Inbox, Intake, Intent, Interruption,
-    Invocation, Job, Lease, Limits, Maintenance, Message, Notice, Offer, Opening, Outbox, Outcome,
-    Prepared, Receipt, Record, Redemption, Refusal, Replay, Reply, Settlement, Spent, Status,
-    Store, Strand, Tally, Target, Thinking, Trace, Transition, Turn, Unbind, Wake, Webhook,
-    bounded, curbed,
+    Abort, Acceptance, Accepted, Arrival, Attempt, Attention, Begin, Begun, Bind, Bootstrap, Call,
+    Capability, Capture, Compact, Completion, Downstream, Edit, Effect, Environ, Environment,
+    Expired, Failure, Fault, Finish, Fork, Inbox, Intake, Intent, Interruption, Invocation, Job,
+    Lease, Limits, Maintenance, Message, Notice, Offer, Opening, Outbox, Outcome, Prepared,
+    Receipt, Record, Redemption, Refusal, Replay, Reply, Settlement, Spent, Status, Store, Strand,
+    Tally, Target, Thinking, Trace, Transition, Turn, Unbind, Wake, Webhook, bounded, curbed,
 };

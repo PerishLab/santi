@@ -43,7 +43,7 @@ pub struct Inbox {
 }
 
 #[derive(Clone)]
-pub struct Drain<'a> {
+pub struct Begin<'a> {
     pub turn: &'a str,
     pub strand: &'a str,
     pub trigger: santi_model::turn::Trigger,

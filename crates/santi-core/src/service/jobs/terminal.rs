@@ -115,7 +115,7 @@ fn fact(record: &Record, observed: &str, stdout: u64, stderr: u64) -> message::C
 }
 
 pub(super) fn output(service: &Service, record: &Record) -> Result<(u64, u64), String> {
-    let directory = service.jobhome(record);
+    let directory = service.folder(record);
     Ok((
         size(&directory.join("stdout.log"))?,
         size(&directory.join("stderr.log"))?,

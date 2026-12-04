@@ -73,7 +73,7 @@ async fn objects() {
     let store = Store::open(&path).await.unwrap();
     assert_eq!(
         store.objects("strand").await.unwrap(),
-        vec![object::Object {
+        vec![object::Asset {
             strand: "strand".into(),
             key: "reports/a.txt".into(),
             length: 3,

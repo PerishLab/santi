@@ -33,7 +33,7 @@ pub struct Creation {
 }
 
 #[derive(Debug, serde::Deserialize)]
-pub struct Params {
+pub struct Follow {
     stream: Option<job::Stream>,
     cursor: Option<String>,
     limit: Option<usize>,
@@ -159,7 +159,7 @@ pub fn logs() -> MethodRouter<Service> {
         |State(service): State<Service>,
          headers: HeaderMap,
          Path(id): Path<String>,
-         Query(query): Query<Params>| async move {
+         Query(query): Query<Follow>| async move {
             Jobs(service).logs(headers, id, query).await
         },
     )
@@ -248,7 +248,7 @@ impl Jobs {
         &self,
         headers: HeaderMap,
         id: String,
-        query: Params,
+        query: Follow,
     ) -> Result<Json<job::Log>, Problem> {
         let soul =
             header(&headers, SOUL).ok_or_else(|| Problem::unauthorized("missing soul id"))?;

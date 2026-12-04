@@ -16,7 +16,7 @@ pub struct Component {
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[schema(as = material::Context)]
-pub struct Context {
+pub struct Composition {
     pub id: String,
     pub turn: String,
     pub round: usize,

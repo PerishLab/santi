@@ -68,7 +68,7 @@ release = "Line 86 explicitly unlocks; descriptor drop handles unwind or async c
 verification = "coordinate asserts transition refusal under the external lease and no source database creation."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
@@ -102,7 +102,7 @@ release = "Peer descriptor drop releases the probe on normal exit, panic unwind 
 verification = "coordinate requires native reacquisition after bootstrap and retained transition lock path."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
@@ -147,7 +147,7 @@ release = "Explicit unlock precedes successful bootstrap; descriptor drop is the
 verification = "coordinate completes bootstrap after release and asserts the transition lock path is retained."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
@@ -170,7 +170,7 @@ release = "Line 86 explicitly unlocks; descriptor drop handles unwind or async c
 verification = "coordinate asserts transition refusal under the external lease and no source database creation."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
@@ -204,7 +204,7 @@ release = "Peer descriptor drop releases the probe on normal exit, panic unwind 
 verification = "coordinate requires native reacquisition after bootstrap and retained transition lock path."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
@@ -249,7 +249,7 @@ release = "Explicit unlock precedes successful bootstrap; descriptor drop is the
 verification = "coordinate completes bootstrap after release and asserts the transition lock path is retained."
 [guard.lock.review.evidence]
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
-"crates/santi-estate/src/store/support/transition/quarantine.rs" = "95db7bcc08e55b2d5970a4a8e41f2fad1730febb63201102016971eae3f1c294"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 [ectropy]
 

@@ -2,7 +2,7 @@ use super::*;
 use serde_json::{Value, json};
 
 pub struct Frame {
-    pub temp: tempfile::TempDir,
+    pub home: tempfile::TempDir,
     pub store: Store,
     pub expected: Vec<Value>,
     pub middle: usize,
@@ -10,9 +10,9 @@ pub struct Frame {
 
 impl Frame {
     pub async fn new() -> Self {
-        let temp = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
         let store = Store::bootstrap(
-            temp.path().join("estate.sqlite"),
+            home.path().join("estate.sqlite"),
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         )
         .await
@@ -109,7 +109,7 @@ impl Frame {
         let end = store.strand("strand_test").await.unwrap().unwrap().next - 1;
         store.complete("turn_test", end, LATER).await.unwrap();
         Self {
-            temp,
+            home,
             store,
             expected,
             middle,

@@ -114,9 +114,9 @@ pub(crate) struct Local {
     change: Change,
 }
 
-pub(crate) struct Context;
+pub(crate) struct Composition;
 
-impl Resource for Context {
+impl Resource for Composition {
     fn name() -> &'static str {
         "Context"
     }
@@ -144,7 +144,7 @@ pub(crate) struct Usage {
     #[field(int, min = 0)]
     bytes: int,
     #[relation(Context, many2one, root)]
-    context: Context,
+    context: Composition,
     #[relation(Revision, many2one)]
     revision: Revision,
 }

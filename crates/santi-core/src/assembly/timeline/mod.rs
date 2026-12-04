@@ -32,7 +32,7 @@ pub async fn preview(
         id: preview.report.compact.clone(),
         strand: strand.to_string(),
         summary: preview.summary.to_string(),
-        first: preview.report.first.clone(),
+        head: preview.report.head.clone(),
         last: preview.report.last.clone(),
         created: None,
         metadata: Some(preview.metadata.clone()),

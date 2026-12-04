@@ -38,7 +38,7 @@ mod tests {
     }
 
     #[test]
-    fn multibyte() {
+    fn glyphs() {
         assert_eq!(encode("你".as_bytes()), "5L2g");
         assert_eq!(osc52("你"), "\x1b]52;c;5L2g\x07");
     }

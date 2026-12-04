@@ -29,11 +29,11 @@ impl Service {
             .parse::<u64>()
             .map_err(|_| "job log cursor is invalid".to_string())?;
         let limit = request.limit.clamp(1, 256 * 1024);
-        let filename = match request.stream {
+        let name = match request.stream {
             job::Stream::Stdout => "stdout.log",
             job::Stream::Stderr => "stderr.log",
         };
-        let path = self.jobhome(&record).join(filename);
+        let path = self.folder(&record).join(name);
         let mut file = match File::open(&path) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

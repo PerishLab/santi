@@ -68,7 +68,7 @@ async fn opens() {
         .expect("notice two");
 
     let opened = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_one",
             strand: &strand.id,
             trigger: turn::Trigger::System,
@@ -120,7 +120,7 @@ async fn opens() {
         .await
         .expect("next notice");
     let running = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_ignored",
             strand: &strand.id,
             trigger: turn::Trigger::System,
@@ -150,7 +150,7 @@ async fn opens() {
     );
     assert!(
         store
-            .drain(Drain {
+            .drain(Begin {
                 turn: "turn_one",
                 strand: &strand.id,
                 trigger: turn::Trigger::System,
@@ -164,7 +164,7 @@ async fn opens() {
     assert_eq!(store.messages(&strand.id).await.expect("rollback").len(), 2);
 
     let opened = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_two",
             strand: &strand.id,
             trigger: turn::Trigger::System,
@@ -214,7 +214,7 @@ async fn opens() {
         effect::State::Unknown
     );
     let idle = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_three",
             strand: &strand.id,
             trigger: turn::Trigger::System,

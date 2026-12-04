@@ -85,7 +85,7 @@ async fn discovers() {
                 .condense(santi_estate::Compact {
                     tag: &format!("compact_{index}"),
                     strand: &strand.id,
-                    first: &id,
+                    head: &id,
                     last: &id,
                     summary: &format!("Memory {index}; live Job job_kept"),
                     metadata: None,
@@ -111,7 +111,7 @@ async fn discovers() {
         settled: policy.settled,
     };
     let request = crate::compact::Exec {
-        first: None,
+        head: None,
         last: None,
         from: None,
         to: None,
@@ -193,7 +193,7 @@ async fn discovers() {
     let santi_provider::Item::Message { content, .. } = item else {
         panic!("suffix missing")
     };
-    let used = crate::context::budget::gauged(&request, provider.as_ref()).total;
+    let used = crate::gauge::gauged(&request, provider.as_ref()).total;
     assert!(content.contains(&format!("used_bytes: {used:020}")));
     assert!(content.contains(&format!("remaining_bytes: {:020}", 75000 - used)));
 }

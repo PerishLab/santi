@@ -10,7 +10,7 @@ pub(in crate::client) async fn run(
 ) -> Result<()> {
     match command {
         Compact::Exec {
-            first,
+            head,
             last,
             summary,
             file,
@@ -25,7 +25,7 @@ pub(in crate::client) async fn run(
             if !absorb.is_empty() {
                 body["absorb"] = serde_json::Value::from(absorb);
             }
-            if let (Some(first), Some(last)) = (first, last) {
+            if let (Some(first), Some(last)) = (head, last) {
                 body["first"] = serde_json::Value::from(first);
                 body["last"] = serde_json::Value::from(last);
             }
@@ -39,7 +39,7 @@ pub(in crate::client) async fn run(
             .await
         }
         Compact::Capsule {
-            first,
+            head,
             last,
             from,
             to,
@@ -52,7 +52,7 @@ pub(in crate::client) async fn run(
             dry,
         } => {
             let body = capsule(Capsule {
-                first,
+                head,
                 last,
                 from,
                 to,

@@ -166,7 +166,7 @@ impl Fixture {
 
 fn range(first: &str, last: &str, summary: &str) -> compact::Exec {
     compact::Exec {
-        first: Some(first.to_string()),
+        head: Some(first.to_string()),
         last: Some(last.to_string()),
         from: None,
         to: None,
@@ -179,7 +179,7 @@ fn range(first: &str, last: &str, summary: &str) -> compact::Exec {
 
 fn merge(first: &str, second: &str, summary: &str) -> compact::Exec {
     compact::Exec {
-        first: None,
+        head: None,
         last: None,
         from: None,
         to: None,

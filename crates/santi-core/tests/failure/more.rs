@@ -5,7 +5,7 @@ use santi_core::{message, soul, turn};
 async fn preserves() {
     let temp = tempfile::tempdir().expect("temp dir");
     let provider = Arc::new(Faulty {
-        midstream: Some("provider stream aborted".to_string()),
+        halt: Some("provider stream aborted".to_string()),
         ..Faulty::default()
     });
     let service = open(&temp, provider.clone()).await;
@@ -34,8 +34,8 @@ async fn preserves() {
     assert_eq!(fragment.message.actor, soul.id);
     unprojected(&runtime);
     assert_eq!(runtime.errors.len(), 1);
-    assert_eq!(runtime.errors[0].first.source.operation, "turn.stream");
-    assert_eq!(runtime.errors[0].first.context["stage"], "stream");
+    assert_eq!(runtime.errors[0].opened.source.operation, "turn.stream");
+    assert_eq!(runtime.errors[0].opened.context["stage"], "stream");
 
     let retry = send(&service, &strand.id, "continue with preserved partial").await;
     let failed = turn(&service, &retry).await.id;
@@ -67,8 +67,8 @@ async fn classifies() {
     let runtime = awaiting(&service, &strand.id, &failed, turn::Status::Failed).await;
     unprojected(&runtime);
     assert_eq!(runtime.errors.len(), 1);
-    assert_eq!(runtime.errors[0].first.source.operation, "turn.response");
-    assert_eq!(runtime.errors[0].first.context["stage"], "response");
+    assert_eq!(runtime.errors[0].opened.source.operation, "turn.response");
+    assert_eq!(runtime.errors[0].opened.context["stage"], "response");
 }
 
 #[tokio::test]

@@ -112,8 +112,8 @@ pub struct Request {
     pub state: Vec<String>,
     #[serde(default)]
     pub limit: Option<usize>,
-    #[serde(default)]
-    pub count: bool,
+    #[serde(default, rename = "count")]
+    pub census: bool,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]

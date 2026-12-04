@@ -186,7 +186,7 @@ impl Scope {
         let first = self
             .boundaries
             .iter()
-            .find(|message| message.tag == range.first);
+            .find(|message| message.tag == range.head);
         let last = self
             .boundaries
             .iter()

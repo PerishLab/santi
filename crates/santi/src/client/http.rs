@@ -4,7 +4,7 @@ use super::*;
 
 pub(super) fn capsule(capsule: Capsule<'_>) -> Result<serde_json::Value> {
     let Capsule {
-        first,
+        head,
         last,
         from,
         to,
@@ -22,7 +22,7 @@ pub(super) fn capsule(capsule: Capsule<'_>) -> Result<serde_json::Value> {
         None => summary.expect("clap requires summary or summary_file"),
     };
     let mut body = serde_json::json!({
-        "first": first,
+        "first": head,
         "last": last,
         "from": from,
         "to": to,

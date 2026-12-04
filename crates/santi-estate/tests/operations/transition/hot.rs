@@ -7,7 +7,7 @@ const SUDO: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab
 const SOUL: &str = "soul_hot";
 const FIRST: &str = "2026-07-28T00:00:00.000Z";
 const KEY: &str = "SANTI_429_HOT_DB";
-const HELPER: &str = "transition::hot::helper";
+const WRITER: &str = "transition::hot::writer";
 const PAGES: usize = 192;
 const PAGE: usize = 4096;
 
@@ -21,11 +21,11 @@ async fn journal() {
 
     let status = tokio::process::Command::new(std::env::current_exe().expect("current exe"))
         .arg("--exact")
-        .arg(HELPER)
+        .arg(WRITER)
         .env(KEY, &path)
         .status()
         .await
-        .expect("helper");
+        .expect("writer");
     assert!(status.success());
 
     let journal = path.with_file_name("estate.sqlite-journal");
@@ -46,7 +46,7 @@ async fn journal() {
 }
 
 #[tokio::test]
-async fn helper() {
+async fn writer() {
     let Ok(path) = std::env::var(KEY) else {
         return;
     };
@@ -57,7 +57,7 @@ async fn helper() {
         .pragma("journal_mode", "delete");
     let mut conn = SqliteConnection::connect_with(&options)
         .await
-        .expect("helper connection");
+        .expect("writer connection");
     conn.execute(sqlx::raw_sql(AssertSqlSafe("BEGIN IMMEDIATE".to_string())))
         .await
         .expect("begin");

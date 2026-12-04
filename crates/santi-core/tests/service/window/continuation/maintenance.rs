@@ -1,4 +1,4 @@
-use super::helpers::{explicit, inflated, maintained, offers};
+use super::events::{explicit, inflated, maintained, offers};
 use super::*;
 
 #[tokio::test]

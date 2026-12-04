@@ -7,7 +7,7 @@ use super::graph::Graph;
 use super::kind::name;
 
 #[derive(Deserialize)]
-struct Legacy {
+struct Former {
     providers: BTreeMap<String, Profile>,
     #[serde(default)]
     custody: BTreeMap<String, Binding>,
@@ -79,7 +79,7 @@ fn covered(entries: &BTreeMap<String, Entry>, profile: &str, model: Option<&str>
 }
 
 pub(super) fn convert(source: &str, mapping: &str) -> Result<(Graph, Value)> {
-    let legacy: Legacy =
+    let legacy: Former =
         toml::from_str(source).map_err(|_| anyhow!("invalid legacy service TOML"))?;
     let Mapping { profiles } = toml::from_str(mapping).map_err(|_| {
         anyhow!(

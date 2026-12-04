@@ -27,7 +27,7 @@ impl Service {
             .collect::<HashMap<_, _>>();
         let mut spans = Vec::new();
         for compact in self.store.compacts(strand).await? {
-            let from = seats.get(compact.first.as_str()).copied();
+            let from = seats.get(compact.head.as_str()).copied();
             let to = seats.get(compact.last.as_str()).copied();
             let (Some(from), Some(to)) = (from, to) else {
                 continue;

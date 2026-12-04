@@ -16,7 +16,7 @@ pub(super) fn definition() -> santi_provider::Tool {
 }
 
 #[derive(Debug, Deserialize)]
-pub(super) struct Args {
+pub(super) struct Script {
     pub(super) command: String,
     pub(super) cwd: Option<String>,
 }

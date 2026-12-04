@@ -32,7 +32,7 @@ mod runtime {
         std::fs::write(&memory, "# memory").unwrap();
 
         let report = paths.doctor().await.expect("doctor");
-        assert!(report.ok, "expected healthy: {report:?}");
+        assert!(report.healthy, "expected healthy: {report:?}");
         assert!(report.bound);
         assert!(report.ready);
         assert!(report.error.is_none());
@@ -48,7 +48,7 @@ mod runtime {
         std::fs::write(&paths.database, b"not an estate").expect("write malformed estate");
 
         let report = paths.doctor().await.expect("doctor");
-        assert!(!report.ok);
+        assert!(!report.healthy);
         assert!(!report.bound);
         assert!(!report.ready);
         assert!(report.error.is_some());
@@ -64,7 +64,7 @@ mod runtime {
             .await
             .expect("seed");
         let report = paths.doctor().await.expect("doctor");
-        assert!(report.ok, "absent memory should be fine: {report:?}");
+        assert!(report.healthy, "absent memory should be fine: {report:?}");
         assert!(!report.present);
 
         let missing = Layout {
@@ -72,7 +72,7 @@ mod runtime {
             ..paths
         };
         let report = missing.doctor().await.expect("doctor");
-        assert!(!report.ok);
+        assert!(!report.healthy);
         assert!(!report.exists);
         assert!(!report.bound);
         assert_eq!(report.error.as_deref(), Some("estate database is missing"));

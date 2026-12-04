@@ -1,5 +1,5 @@
 use super::super::seed::{FIRST, LATER, SOUL, SUDO, inbox, seed};
-use santi_estate::{Drain, Opening, Store, Strand, Turn};
+use santi_estate::{Begin, Opening, Store, Strand, Turn};
 use santi_model::{effect, job, message, receipt, turn};
 
 pub(super) async fn strand(store: &Store, tag: &str) {
@@ -50,7 +50,7 @@ async fn pending() {
     assert!(refusal.contains("pending input input"), "{refusal}");
     assert!(store.strand("pending").await.expect("strand").is_some());
     let Opening::Started(started) = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "drained",
             strand: "pending",
             trigger: turn::Trigger::Send,

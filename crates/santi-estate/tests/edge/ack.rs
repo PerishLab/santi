@@ -102,7 +102,7 @@ async fn dispatch() {
     assert_eq!(observed.state, "unknown");
     assert!(observed.result.is_none());
     let Opening::Started(_) = store
-        .drain(Drain {
+        .drain(Begin {
             turn: "turn_fixture",
             strand: "strand_test",
             trigger: turn::Trigger::Send,

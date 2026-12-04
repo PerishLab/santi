@@ -90,7 +90,7 @@ async fn exercise(dry: bool, capsule: bool) {
 
 fn request(first: &str, last: &str, dry: bool, capsule: bool) -> compact::Exec {
     compact::Exec {
-        first: Some(first.into()),
+        head: Some(first.into()),
         last: Some(last.into()),
         from: None,
         to: None,
@@ -201,7 +201,7 @@ async fn refused() {
         .exec(
             &strand.id,
             compact::Exec {
-                first: Some(messages[0].message.id.clone()),
+                head: Some(messages[0].message.id.clone()),
                 last: Some(messages[1].message.id.clone()),
                 from: None,
                 to: None,

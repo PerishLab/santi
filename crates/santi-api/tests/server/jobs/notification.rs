@@ -112,7 +112,7 @@ async fn notification() {
 }
 
 #[tokio::test]
-async fn optin() {
+async fn notify() {
     let temp = tempfile::tempdir().expect("temp dir");
     let (service, strand, store) = fixture::prepare(
         &temp,

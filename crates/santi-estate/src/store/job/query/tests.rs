@@ -52,7 +52,7 @@ fn count(strand: Option<&str>, all: bool) -> job::Request {
         all,
         state: Vec::new(),
         limit: None,
-        count: true,
+        census: true,
     }
 }
 
@@ -173,7 +173,7 @@ async fn scope() {
                 all: true,
                 state: vec!["submitting".to_string()],
                 limit: None,
-                count: true,
+                census: true,
             },
         )
         .await
@@ -196,7 +196,7 @@ async fn decoded() {
                 all: true,
                 state: Vec::new(),
                 limit: Some(20),
-                count: false,
+                census: false,
             },
         )
         .await
@@ -220,7 +220,7 @@ async fn empty() {
                 all: true,
                 state: Vec::new(),
                 limit: Some(20),
-                count: false,
+                census: false,
             },
         )
         .await

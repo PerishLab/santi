@@ -130,7 +130,7 @@ impl<'a> Turn<'a> {
             Trace::Raw { kind, mapped } => {
                 self.raws += 1;
                 let (count, first) = self.tallied(&kind);
-                if loggable(first, &mapped) {
+                if visible(first, &mapped) {
                     self.log(
                         "provider_raw_event",
                         round,
@@ -180,7 +180,7 @@ impl<'a> Turn<'a> {
     }
 }
 
-fn loggable(first: bool, mapped: &[String]) -> bool {
+fn visible(first: bool, mapped: &[String]) -> bool {
     first
         || mapped
             .iter()

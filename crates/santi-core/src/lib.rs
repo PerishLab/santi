@@ -1,7 +1,7 @@
 mod assembly;
 pub mod capability;
-mod context;
 pub mod environment;
+mod gauge;
 pub mod library;
 
 pub mod provider {
@@ -24,7 +24,7 @@ pub use santi_model::{
 };
 pub use santi_object as object;
 pub use santi_provider::Item;
-pub use workspace::{MEMORY, SOULSPACE, STRANDSPACE, housed, parsed, soulward, strandward};
+pub use workspace::{MEMORY, Root, SOULSPACE, STRANDSPACE, housed, parsed};
 
 pub const GENESIS: &str = "soul_default";
 pub const SYSTEM: &str = "santi";

@@ -1,14 +1,14 @@
 use super::*;
 use santi_core::job::{Count, Fault, Query, Request};
 
-fn structured(strand: Option<&str>, all: bool, count: bool) -> Request {
+fn structured(strand: Option<&str>, all: bool, census: bool) -> Request {
     Request {
         q: None,
         strand: strand.map(str::to_string),
         all,
         state: Vec::new(),
         limit: None,
-        count,
+        census,
     }
 }
 

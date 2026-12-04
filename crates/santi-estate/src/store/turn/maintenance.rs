@@ -123,7 +123,7 @@ async fn applied(
         &crate::store::Compact {
             tag: &tag,
             strand,
-            first: &choice.range.first,
+            head: &choice.range.head,
             last: &choice.range.last,
             summary: request.summary.trim(),
             metadata: None,
