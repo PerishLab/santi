@@ -1,5 +1,5 @@
-use super::{BATCH, Reader, Rows, Store, keys, need, read};
-use keel::Row;
+use super::super::decode;
+use super::{BATCH, Reader, Store, keys, need, read};
 use santi_model::tool;
 
 impl Store {
@@ -16,20 +16,10 @@ impl Store {
                 .await?;
             for entry in chunk {
                 let row = need(&rows, "ToolCall", read::int(entry, "call")?)?;
-                calls.push(decode(row, &turns)?);
+                let turn = need(&turns, "Turn", read::int(row, "turn")?)?;
+                calls.push(decode::called(row, read::text(turn, "tag")?.to_string())?);
             }
         }
         Ok(calls)
     }
-}
-
-fn decode(row: &Row, turns: &Rows) -> Result<tool::Call, String> {
-    Ok(tool::Call {
-        id: read::text(row, "tag")?.to_string(),
-        turn: read::text(need(turns, "Turn", read::int(row, "turn")?)?, "tag")?.to_string(),
-        tool: read::text(row, "tool")?.to_string(),
-        arguments: serde_json::from_str(read::text(row, "arguments")?)
-            .map_err(|error| error.to_string())?,
-        created: read::text(row, "created")?.to_string(),
-    })
 }

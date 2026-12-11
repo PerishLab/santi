@@ -56,6 +56,7 @@ impl Store {
                             arguments: &invocation.call.arguments,
                             created: &invocation.call.created,
                         },
+                        invocation.call.call.as_deref(),
                         &arguments,
                     )
                     .await?;

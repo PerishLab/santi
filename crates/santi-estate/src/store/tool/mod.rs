@@ -25,6 +25,8 @@ pub use bound::{bounded, curbed};
 
 mod decode;
 mod history;
+#[cfg(test)]
+mod tests;
 
 pub use tally::{Spent, Tally};
 
@@ -34,7 +36,7 @@ impl Store {
         let arguments =
             serde_json::to_string(draft.arguments).map_err(|error| error.to_string())?;
         self.core
-            .batch(async |tx| call(tx, draft, &arguments).await)
+            .batch(async |tx| call(tx, draft, None, &arguments).await)
             .await
             .map_err(read::error)?;
         self.call(&tag)
@@ -125,6 +127,7 @@ impl Store {
 pub(in crate::store) async fn call(
     tx: &mut keel::Tx<'_, keel::adapt::db::Sqlite>,
     draft: Call<'_>,
+    call_id: Option<&str>,
     arguments: &str,
 ) -> Result<(), keel::adapt::Error> {
     let turn = tx
@@ -138,18 +141,18 @@ pub(in crate::store) async fn call(
         .one(&form("Strand").when("id", Op::Eq, &strand.to_string()))
         .await?
         .ok_or_else(|| keel::adapt::Error::Missing("turn strand".into()))?;
-    let call = tx
-        .put(
-            "ToolCall",
-            &[
-                ("tag", draft.tag),
-                ("tool", draft.tool),
-                ("arguments", arguments),
-                ("created", draft.created),
-                ("turn", &turn.key().to_string()),
-            ],
-        )
-        .await?;
+    let turn = turn.key().to_string();
+    let mut fields = vec![
+        ("tag", draft.tag),
+        ("tool", draft.tool),
+        ("arguments", arguments),
+        ("created", draft.created),
+        ("turn", turn.as_str()),
+    ];
+    if let Some(call_id) = call_id {
+        fields.push(("call", call_id));
+    }
+    let call = tx.put("ToolCall", &fields).await?;
     write::append(
         tx,
         write::Entry::new(&strand, "tool_call", call, draft.created),

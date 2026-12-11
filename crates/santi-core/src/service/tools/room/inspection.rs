@@ -25,18 +25,6 @@ impl santi_provider::Provider for Unused {
     }
 }
 
-fn call(arguments: Value) -> Call {
-    Call {
-        response: "test".into(),
-        mark: None,
-        item: json!({}),
-        call: "query_test".into(),
-        name: "query".into(),
-        raw: arguments.to_string(),
-        arguments,
-    }
-}
-
 #[tokio::test]
 async fn discovers() {
     let temp = tempfile::tempdir().unwrap();
@@ -96,12 +84,12 @@ async fn discovers() {
                 .unwrap();
         }
     }
-    let slots = service.queried(&strand.id, &call(json!({}))).await.unwrap();
+    let slots = service.queried(&strand.id, &json!({})).await.unwrap();
     assert_eq!(slots["slots"].as_array().unwrap().len(), 5);
     assert_eq!(slots["default"]["first"], "message_5");
     let first = slots["slots"][0]["id"].as_str().unwrap();
     let text = service
-        .queried(&strand.id, &call(json!({"kind":"content", "id":first})))
+        .queried(&strand.id, &json!({"kind":"content", "id":first}))
         .await
         .unwrap();
     assert!(text["text"].as_str().unwrap().contains("job_kept"));
@@ -129,18 +117,15 @@ async fn discovers() {
         .await
         .unwrap();
     service.exec(&strand.id, request).await.unwrap();
-    let slots = service.queried(&strand.id, &call(json!({}))).await.unwrap();
+    let slots = service.queried(&strand.id, &json!({})).await.unwrap();
     assert_eq!(slots["slots"].as_array().unwrap().len(), 4);
     let headers = service
-        .queried(&strand.id, &call(json!({"kind":"messages"})))
+        .queried(&strand.id, &json!({"kind":"messages"}))
         .await
         .unwrap();
     assert_eq!(headers["messages"][0]["id"], "message_0");
     let piece = service
-        .queried(
-            &strand.id,
-            &call(json!({"kind":"content", "id":"message_0"})),
-        )
+        .queried(&strand.id, &json!({"kind":"content", "id":"message_0"}))
         .await
         .unwrap();
     assert!(piece["text"].as_str().unwrap().len() <= 8192);
@@ -148,7 +133,7 @@ async fn discovers() {
     let rest = service
         .queried(
             &strand.id,
-            &call(json!({"kind":"content", "id":"message_0", "offset":next})),
+            &json!({"kind":"content", "id":"message_0", "offset":next}),
         )
         .await
         .unwrap();
@@ -159,22 +144,19 @@ async fn discovers() {
     let other = service.weave().await.unwrap().strand;
     assert!(
         service
-            .queried(
-                &other.id,
-                &call(json!({"kind":"content", "id":"message_0"}))
-            )
+            .queried(&other.id, &json!({"kind":"content", "id":"message_0"}))
             .await
             .is_err()
     );
     assert!(
         service
-            .queried(&other.id, &call(json!({"kind":"content", "id":first})))
+            .queried(&other.id, &json!({"kind":"content", "id":first}))
             .await
             .is_err()
     );
     assert!(
         service
-            .queried(&strand.id, &call(json!({"kind":"content", "id":"missing"})))
+            .queried(&strand.id, &json!({"kind":"content", "id":"missing"}))
             .await
             .unwrap_err()
             .contains("query slots or messages")

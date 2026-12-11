@@ -38,6 +38,15 @@ impl Store {
         call: Call<'_>,
         effect: Option<Effect<'_>>,
     ) -> Result<(santi_model::tool::Call, Option<effect::Effect>), String> {
+        self.invoking(call, None, effect).await
+    }
+
+    pub async fn invoking(
+        &self,
+        call: Call<'_>,
+        call_id: Option<&str>,
+        effect: Option<Effect<'_>>,
+    ) -> Result<(santi_model::tool::Call, Option<effect::Effect>), String> {
         let arguments = serde_json::to_string(call.arguments).map_err(|error| error.to_string())?;
         let metadata = effect
             .as_ref()
@@ -49,7 +58,7 @@ impl Store {
         let staged = effect.as_ref().map(|effect| effect.tag.to_string());
         self.core
             .batch(async |tx| {
-                tool::call(tx, call, &arguments).await?;
+                tool::call(tx, call, call_id, &arguments).await?;
                 if let Some(effect) = effect {
                     write::Writer::new(tx)
                         .prepare(effect, metadata.as_deref())

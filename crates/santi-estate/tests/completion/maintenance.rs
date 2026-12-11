@@ -5,6 +5,7 @@ fn invocation(index: usize, request: santi_model::compact::Exec) -> Invocation {
     Invocation {
         call: santi_model::tool::Call {
             id: format!("call_{index}"),
+            call: None,
             turn: "turn_research".into(),
             tool: "compact".into(),
             arguments: serde_json::to_value(&request).unwrap(),
