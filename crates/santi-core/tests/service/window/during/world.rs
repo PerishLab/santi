@@ -102,7 +102,7 @@ impl Provider for Script {
 }
 
 pub(super) async fn entered(rounds: &Rounds, index: usize) {
-    tokio::time::timeout(Duration::from_secs(10), rounds.entered[index].notified())
+    tokio::time::timeout(WAIT, rounds.entered[index].notified())
         .await
         .expect("request entered");
 }

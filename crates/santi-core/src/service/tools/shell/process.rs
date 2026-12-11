@@ -7,6 +7,7 @@ type Reader = JoinHandle<Result<bound::Pipe, String>>;
 
 struct Process {
     child: Child,
+    #[cfg(unix)]
     group: Option<u32>,
     stdout: Reader,
     stderr: Reader,
@@ -100,6 +101,7 @@ impl Process {
             ));
         };
         Ok(Self {
+            #[cfg(unix)]
             group: child.id(),
             child,
             stdout: tokio::spawn(bound::piped(stdout, bytes)),
@@ -203,6 +205,7 @@ mod tests {
         .await
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn foreground() {
         for command in ["sleep 30", "printf before; sleep 30 &"] {
@@ -220,9 +223,34 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn foreground() {
+        for (command, stdout) in [
+            ("Start-Sleep -Seconds 30", ""),
+            (
+                "[Console]::Out.Write('before'); [Console]::Out.Flush(); Start-Sleep -Seconds 30",
+                "before",
+            ),
+        ] {
+            let started = std::time::Instant::now();
+            let result = invoke(command, Duration::from_millis(1500), &Control::new()).await;
+            let Outcome::Expired(output) = result else {
+                panic!("expected a bounded deadline result")
+            };
+            assert_eq!(output["timed_out"], true);
+            assert_eq!(output["stdout"], stdout);
+            assert!(started.elapsed() < Duration::from_secs(10));
+        }
+    }
+
     #[tokio::test]
     async fn completed() {
-        let result = invoke("printf ready", Duration::from_secs(5), &Control::new()).await;
+        #[cfg(not(windows))]
+        let command = "printf ready";
+        #[cfg(windows)]
+        let command = "[Console]::Out.Write('ready')";
+        let result = invoke(command, Duration::from_secs(5), &Control::new()).await;
         let Outcome::Captured(output) = result else {
             panic!("short command must complete")
         };
@@ -234,7 +262,11 @@ mod tests {
     async fn stopped() {
         let control = Control::new();
         control.stop(crate::turn::Cause::Operator);
-        let result = invoke("sleep 30", Duration::from_secs(5), &control).await;
+        #[cfg(not(windows))]
+        let command = "sleep 30";
+        #[cfg(windows)]
+        let command = "Start-Sleep -Seconds 30";
+        let result = invoke(command, Duration::from_secs(5), &control).await;
         assert!(matches!(result, Outcome::Stopped(_)));
     }
 }

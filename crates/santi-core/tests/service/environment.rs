@@ -101,10 +101,16 @@ impl Provider for Shell {
             round
         };
         if round == 0 {
-            let arguments = json!({
-                "cwd": "",
-                "command": "printf '%s|%s|%s|%s|%s|%s|%s|%s' \"$SHARED\" \"$STRAND_ONLY\" \"$GLOBAL_ONLY\" \"$BROKEN\" \"${SANTI_RUNTIME_CAPABILITY%%.*}\" \"${SANTI_CAPABILITY_PRIVATE_KEY-unset}\" \"$SANTI_BASE_URL\" \"$PATH\""
-            });
+            #[cfg(not(windows))]
+            let command = r#"printf '%s|%s|%s|%s|%s|%s|%s|%s' "$SHARED" "$STRAND_ONLY" "$GLOBAL_ONLY" "$BROKEN" "${SANTI_RUNTIME_CAPABILITY%%.*}" "${SANTI_CAPABILITY_PRIVATE_KEY-unset}" "$SANTI_BASE_URL" "$PATH""#;
+            #[cfg(windows)]
+            let command = r#"
+                $capability = ($env:SANTI_RUNTIME_CAPABILITY -split '\.', 2)[0]
+                $private = $env:SANTI_CAPABILITY_PRIVATE_KEY ?? 'unset'
+                $pathMarker = $env:PATH -split ';' | Where-Object { $_ -eq '/runtime-seat' }
+                [Console]::Out.Write("$env:SHARED|$env:STRAND_ONLY|$env:GLOBAL_ONLY|$env:BROKEN|$capability|$private|$env:SANTI_BASE_URL|$pathMarker")
+            "#;
+            let arguments = json!({ "cwd": "", "command": command });
             Ok(Box::pin(stream::iter(vec![
                 Ok(Event::Called(Call {
                     response: "response_env".to_string(),
@@ -135,6 +141,13 @@ async fn cascade() {
     let temp = tempfile::tempdir().expect("temp dir");
     bootstrap(&temp).await;
     let provider = Arc::new(Shell::default());
+    #[cfg(not(windows))]
+    let path = "/runtime-seat".to_string();
+    #[cfg(windows)]
+    let path = format!(
+        "/runtime-seat;{}",
+        std::env::var("PATH").expect("PATH containing pwsh")
+    );
     let service = Service::open(
         crate::SCENARIO,
         service::Config {
@@ -146,7 +159,7 @@ async fn cascade() {
             environment: [
                 ("SHARED".to_string(), "global".to_string()),
                 ("GLOBAL_ONLY".to_string(), "global-only".to_string()),
-                ("PATH".to_string(), "/runtime-seat".to_string()),
+                ("PATH".to_string(), path),
             ]
             .into_iter()
             .collect(),

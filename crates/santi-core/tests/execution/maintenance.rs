@@ -180,7 +180,7 @@ async fn pending() {
         assert!(requests[0].instructions.as_ref().unwrap().len() > 70_000);
     }
     provider.release.notify_one();
-    tokio::time::timeout(Duration::from_secs(10), async {
+    tokio::time::timeout(WAIT, async {
         loop {
             let event = events.recv().await.expect("runtime progress event");
             if event.strand == strand.id
@@ -196,7 +196,7 @@ async fn pending() {
     .await
     .expect("maintenance turn completes");
     service.resume().await.unwrap();
-    tokio::time::timeout(Duration::from_secs(10), async {
+    tokio::time::timeout(WAIT, async {
         loop {
             if store
                 .receipt(&posted.receipt.inbox)

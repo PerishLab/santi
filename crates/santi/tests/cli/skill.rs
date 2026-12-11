@@ -5,6 +5,7 @@ fn run(home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_santi"))
         .env_clear()
         .env("HOME", home)
+        .env("USERPROFILE", home)
         .env("SANTI_HOME", home.join("data"))
         .env("SANTI_BASE_URL", "http://127.0.0.1:0")
         .env("SANTI_AUTH_TOKEN_URL", "invalid")

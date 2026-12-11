@@ -1,14 +1,18 @@
 use super::*;
 
 struct Ran {
+    #[cfg(unix)]
     temp: tempfile::TempDir,
+    #[cfg(unix)]
     strand: String,
+    #[cfg(unix)]
     call: String,
     output: serde_json::Value,
     error: Option<String>,
     effect: santi_core::effect::Effect,
 }
 
+#[cfg(unix)]
 async fn ran(command: &str, shell: usize) -> Ran {
     bounded(command, shell, 60).await
 }
@@ -61,17 +65,21 @@ async fn bounded(command: &str, shell: usize, timeout: u64) -> Ran {
         .await
         .expect("send strand");
     let turn = accepted(&service, &posted).await;
-    let runtime = tokio::time::timeout(
-        Duration::from_secs(5),
-        completion(&service, &strand.id, &turn.id),
-    )
-    .await
-    .expect("bounded shell turn must finish");
+    #[cfg(windows)]
+    let wait = Duration::from_secs(45);
+    #[cfg(not(windows))]
+    let wait = Duration::from_secs(5);
+    let runtime = tokio::time::timeout(wait, completion(&service, &strand.id, &turn.id))
+        .await
+        .expect("bounded shell turn must finish");
     Ran {
         error: runtime.results[0].error.clone(),
         effect: runtime.effects[0].clone(),
+        #[cfg(unix)]
         temp,
+        #[cfg(unix)]
         strand: strand.id,
+        #[cfg(unix)]
         call: runtime.calls[0].id.clone(),
         output: runtime.results[0].output.clone().unwrap_or_else(|| {
             let error: serde_json::Value =
@@ -132,7 +140,15 @@ async fn saved() {
 
 #[tokio::test]
 async fn deadline() {
+    #[cfg(not(windows))]
     let ran = bounded("printf partial; sleep 30", 1024, 1).await;
+    #[cfg(windows)]
+    let ran = bounded(
+        "[Console]::Out.Write('partial'); [Console]::Out.Flush(); Start-Sleep -Seconds 30",
+        1024,
+        5,
+    )
+    .await;
     assert_eq!(ran.output["timed_out"], true);
     assert_eq!(ran.output["stdout"], "partial");
     assert!(

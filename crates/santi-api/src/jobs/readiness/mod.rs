@@ -54,28 +54,14 @@ impl Check {
     }
 }
 
+#[cfg(target_os = "linux")]
 pub(crate) fn clients(declared: &BTreeMap<String, String>) -> Vec<std::path::PathBuf> {
-    #[cfg(target_os = "linux")]
-    {
-        environment::clients(declared)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = declared;
-        Vec::new()
-    }
+    environment::clients(declared)
 }
 
+#[cfg(target_os = "linux")]
 pub(crate) fn runnable(path: &std::path::Path) -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        environment::runnable(path)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = path;
-        false
-    }
+    environment::runnable(path)
 }
 
 pub async fn inspect(declared: &BTreeMap<String, String>) -> Report {
