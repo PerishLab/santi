@@ -9,6 +9,9 @@ use tokio::sync::broadcast::error::RecvError;
 mod probe;
 pub(crate) use probe::*;
 
+#[cfg(windows)]
+pub(crate) const WAIT: Duration = Duration::from_secs(90);
+#[cfg(not(windows))]
 pub(crate) const WAIT: Duration = Duration::from_secs(10);
 
 pub(crate) async fn eventually<T>(

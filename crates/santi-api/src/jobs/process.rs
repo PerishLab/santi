@@ -30,7 +30,7 @@ pub(super) fn run() -> Result<(), String> {
     let remaining = Arc::new(AtomicU64::new(spec.output));
     let exceeded = Arc::new(AtomicBool::new(false));
     #[cfg(target_os = "windows")]
-    let _lease = files::directory(&directory).lease()?;
+    let lease = files::directory(&directory).lease()?;
     files::directory(&directory).advance(Phase::Claimed)?;
 
     let mut command = command::build(&spec);
@@ -119,6 +119,8 @@ pub(super) fn run() -> Result<(), String> {
         },
     };
     finish(&directory, &terminal)?;
+    #[cfg(target_os = "windows")]
+    drop(lease);
     if terminal.state == job::State::Succeeded {
         Ok(())
     } else {

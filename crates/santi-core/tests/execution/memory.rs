@@ -73,12 +73,17 @@ async fn bytes() {
             .state,
         santi_core::receipt::State::Accepted
     );
-    for _ in 0..200 {
-        if !provider.requests.lock().unwrap().is_empty() {
-            break;
+    #[cfg(windows)]
+    let wait = crate::support::WAIT;
+    #[cfg(not(windows))]
+    let wait = Duration::from_secs(2);
+    tokio::time::timeout(wait, async {
+        while provider.requests.lock().unwrap().is_empty() {
+            sleep(Duration::from_millis(10)).await;
         }
-        sleep(Duration::from_millis(10)).await;
-    }
+    })
+    .await
+    .expect("memory maintenance request");
     let held = provider.requests.lock().unwrap().clone();
     assert_eq!(
         held.len(),

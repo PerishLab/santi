@@ -96,9 +96,13 @@ async fn normalizes() {
     let temp = tempfile::tempdir().expect("temp dir");
     bootstrap(&temp).await;
     let allotment = 32;
+    #[cfg(not(windows))]
+    let command = r"printf '\377\377\377\377'; printf '\376\376\376\376' >&2";
+    #[cfg(windows)]
+    let command = "[Console]::OpenStandardOutput().Write([byte[]](255,255,255,255),0,4); [Console]::OpenStandardError().Write([byte[]](254,254,254,254),0,4)";
     let provider = Arc::new(Budgeted {
         rounds: 1,
-        command: Some(r"printf '\377\377\377\377'; printf '\376\376\376\376' >&2".to_string()),
+        command: Some(command.to_string()),
         ..Default::default()
     });
     let service = Service::open(

@@ -1,6 +1,8 @@
 use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    thread,
+    time::Duration,
 };
 
 use santi_core::{job, service::jobs};
@@ -97,13 +99,21 @@ impl jobs::Supervisor for Windows {
     }
 
     fn acknowledge(&self, launch: &jobs::Launch) -> Result<(), String> {
-        if files::directory(Path::new(&launch.directory)).active()? {
-            Err(format!(
-                "job {} Windows sidecar is still active",
-                launch.job.id
-            ))
-        } else {
-            Ok(())
+        let directory = files::directory(Path::new(&launch.directory));
+        if !directory.active()? {
+            return Ok(());
         }
+        if directory.terminal()?.is_some() {
+            for _ in 0..5 {
+                thread::sleep(Duration::from_millis(10));
+                if !directory.active()? {
+                    return Ok(());
+                }
+            }
+        }
+        Err(format!(
+            "job {} Windows sidecar is still active",
+            launch.job.id
+        ))
     }
 }

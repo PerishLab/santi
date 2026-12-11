@@ -195,7 +195,7 @@ fn cancels() {
     let names = ["main.pid", "child.pid", "grandchild.pid"].as_slice();
     #[cfg(target_os = "windows")]
     let names = ["main.pid", "child.pid"].as_slice();
-    for _ in 0..100 {
+    for _ in 0..400 {
         if names.iter().all(|name| cwd.join(name).is_file()) {
             break;
         }

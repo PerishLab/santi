@@ -129,7 +129,7 @@ pub fn launch(
 }
 
 pub fn terminal(supervisor: &santi_api::jobs::Native, launch: &jobs::Launch) -> jobs::Terminal {
-    (0..100)
+    (0..400)
         .find_map(|_| {
             let observed = supervisor.observe(launch).expect("observe job");
             if let jobs::Observation::Terminal(terminal) = observed {

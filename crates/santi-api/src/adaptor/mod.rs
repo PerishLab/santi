@@ -1,6 +1,10 @@
 use axum::http::HeaderMap;
 use serde_json::Value;
 
+#[cfg(target_os = "linux")]
+pub mod cron;
+#[cfg(not(target_os = "linux"))]
+#[path = "cron/unsupported.rs"]
 pub mod cron;
 pub mod feishu;
 pub mod github;

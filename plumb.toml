@@ -33,11 +33,10 @@ ns = "santi"
 authority = "https://releases.santi.perish.uk"
 binaries = ["santi", "santi-api"]
 skill = true
-targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]
 
 [release.binary.santi-api]
-targets = ["x86_64-unknown-linux-gnu"]
-install = false
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
 
 [release.deb]
 binary = "santi-api"
@@ -45,10 +44,11 @@ root = "packaging/deb"
 
 [guard.lock]
 enforce = true
-target = "x86_64-unknown-linux-gnu"
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
 features = ["default", "all-features"]
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "9669f0cdf4ad7f912697de0f9a70cbe91716eb2d1650b1a14508ea9254ec0fc6"
 role = "interoperability"
 protocol = "Independent native peer holds alarm.lock while Cron apply must refuse contention."
@@ -60,6 +60,7 @@ verification = "cron asserts the production Radicula attempt refuses the indepen
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "e1c38288f08c5d34037714b28a6f4b54bcb9d140eed320e9f1c711c57ccc12d7"
 role = "interoperability"
 protocol = "Independent native peer holds estate.sqlite.transition.lock against production Store open."
@@ -72,6 +73,7 @@ verification = "coordinate asserts transition refusal under the external lease a
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "4e360f86ceeded700fe6ac0b19bc34144b299e7e006b31e986a045bf4d34e507"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies successful Cron apply released alarm.lock."
@@ -83,6 +85,7 @@ verification = "cron requires native try_lock to succeed after successful produc
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "b4682d68a7c87f595afdea4b18ade69d253e6298eb10423e6c917711361344d8"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies failed Cron convergence released alarm.lock."
@@ -94,6 +97,7 @@ verification = "cron asserts missing-executable failure, then successful native 
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "3c6d2c5885058f8e93ae712a2dcd3d8cc130ba2b4fd75cf84805e1a2bdc1e88e"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies the complete production transition lease ended."
@@ -106,6 +110,7 @@ verification = "coordinate requires native reacquisition after bootstrap and ret
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "364cc551a818c4f8033d4a815c9d84e87e1a68d324173a3c9ae6b659fc307573"
 role = "interoperability"
 protocol = "Release the successful-apply probe before inducing a production convergence failure."
@@ -117,6 +122,7 @@ verification = "cron subsequently reaches the expected missing-executable failur
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "9ac2c3b1132fe78eef7dc35ab5446cf43c68af3e21352ef9a803d8216b7ed915"
 role = "interoperability"
 protocol = "Finish the independent Cron fault-release observation without deleting its carrier path."
@@ -128,6 +134,7 @@ verification = "cron asserts alarm.lock remains a regular file after the probe i
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "815f584c780cbbdc88ef1d965a91bb1ce0226a42676ca0ccf3e83f3c25988580"
 role = "interoperability"
 protocol = "Release the independent alarm.lock peer so production Cron can reenter."
@@ -139,6 +146,7 @@ verification = "cron asserts empty alarm apply succeeds after independent native
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "6bcaa0c90fcfdeccf798c35905f15460e86b0281ecc74c4a757538bc9c425ef2"
 role = "interoperability"
 protocol = "Release the external transition lease so production bootstrap can acquire its Radicula-backed File."
@@ -151,6 +159,7 @@ verification = "coordinate completes bootstrap after release and asserts the tra
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "33488b535db2cf9dd315418d2209dd40e9ff389c483b5aa8560c89ef9bd9fbb0"
 role = "interoperability"
 protocol = "Independent native peer holds alarm.lock while Cron apply must refuse contention."
@@ -162,6 +171,7 @@ verification = "cron asserts the production Radicula attempt refuses the indepen
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "67476857dd5899f6d506f5fd61d69da902ccebd7d0c469db66103c9c9606d2bb"
 role = "interoperability"
 protocol = "Independent native peer holds estate.sqlite.transition.lock against production Store open."
@@ -174,6 +184,7 @@ verification = "coordinate asserts transition refusal under the external lease a
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "1012c617f1b77eceff3ed8f0700ad1bdbb37ce63ee7eed5f851d8273b4754e77"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies successful Cron apply released alarm.lock."
@@ -185,6 +196,7 @@ verification = "cron requires native try_lock to succeed after successful produc
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "ee237ee5220873fcdfbc586283bc8948e02ca0706b865c1ea04637afee9af4a3"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies failed Cron convergence released alarm.lock."
@@ -196,6 +208,7 @@ verification = "cron asserts missing-executable failure, then successful native 
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "a1fd6ba8170f0bff576e58c47f47cb06d524dc94e631b9efaf5aac56b51fe133"
 role = "interoperability"
 protocol = "Independent native reacquisition verifies the complete production transition lease ended."
@@ -208,6 +221,7 @@ verification = "coordinate requires native reacquisition after bootstrap and ret
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "df1e6742bf539eb1961336b088f17ce23046866bc469d7b3edee41122ddb0e9d"
 role = "interoperability"
 protocol = "Release the successful-apply probe before inducing a production convergence failure."
@@ -219,6 +233,7 @@ verification = "cron subsequently reaches the expected missing-executable failur
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "31723749b219510f83b263bd2d229a170c3765bb8095a4ecb1cafb52dc56f1ae"
 role = "interoperability"
 protocol = "Finish the independent Cron fault-release observation without deleting its carrier path."
@@ -230,6 +245,7 @@ verification = "cron asserts alarm.lock remains a regular file after the probe i
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "9587a639f9c0dcabbceffd9fe2d622edbb5cfd19e5f8b7959f04f48ef05b20d6"
 role = "interoperability"
 protocol = "Release the independent alarm.lock peer so production Cron can reenter."
@@ -241,6 +257,7 @@ verification = "cron asserts empty alarm apply succeeds after independent native
 "crates/santi-api/src/adaptor/cron/mod.rs" = "0e8393b2af7330f453b15dd800e9d9d664b130076edde62c06537a94dcb38b82"
 
 [[guard.lock.review]]
+target = "x86_64-unknown-linux-gnu"
 reference = "da7b17e5da8e9f8703c01d698df802a79c3bce1bebe1c6cc64ad387f19923f77"
 role = "interoperability"
 protocol = "Release the external transition lease so production bootstrap can acquire its Radicula-backed File."
@@ -251,6 +268,109 @@ verification = "coordinate completes bootstrap after release and asserts the tra
 "crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
 "crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
 "crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "966728bb207eee6b81721b20e77247d0eed549dfac619a308dd880a8aeff8a9e"
+role = "interoperability"
+protocol = "Independent native peer holds estate.sqlite.transition.lock against production Store open."
+hold = "The external File remains held across the refused async Store open and path-absence assertion."
+release = "Line 86 explicitly unlocks; descriptor drop handles unwind or async cancellation."
+verification = "coordinate asserts transition refusal under the external lease and no source database creation."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "d465e891431f9942d0d9265d4bb597b86354de9b16dfd5ce11927d4abf7f2343"
+role = "interoperability"
+protocol = "Independent native peer holds estate.sqlite.transition.lock against production Store open."
+hold = "The external File remains held across the refused async Store open and path-absence assertion."
+release = "Line 86 explicitly unlocks; descriptor drop handles unwind or async cancellation."
+verification = "coordinate asserts transition refusal under the external lease and no source database creation."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "538f30ba94e62727a7d535a4a18b43df147cc5b958b4f4e101015b9d038ee9b5"
+role = "interoperability"
+protocol = "Release the external transition lease so production bootstrap can acquire its Radicula-backed File."
+hold = "Ends the peer hold acquired at line 79 after transition refusal."
+release = "Explicit unlock precedes successful bootstrap; descriptor drop is the fallback."
+verification = "coordinate completes bootstrap after release and asserts the transition lock path is retained."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "1b4591e7487cd56f227705d8ed6731805a2083cf0230ab630c2307311e0bed26"
+role = "interoperability"
+protocol = "Release the external transition lease so production bootstrap can acquire its Radicula-backed File."
+hold = "Ends the peer hold acquired at line 79 after transition refusal."
+release = "Explicit unlock precedes successful bootstrap; descriptor drop is the fallback."
+verification = "coordinate completes bootstrap after release and asserts the transition lock path is retained."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "e3b421d771b8afcebe7020708c237cea2cee7489da72e71e6b6f5dc59a31828f"
+role = "interoperability"
+protocol = "Independent native reacquisition verifies the complete production transition lease ended."
+hold = "The final peer File holds the successful probe until the test scope exits."
+release = "Peer descriptor drop releases the probe on normal exit, panic unwind or async cancellation."
+verification = "coordinate requires native reacquisition after bootstrap and retained transition lock path."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "e8b578f7f6d75e808d7c037f44cce7a2c0f203dbce08cc7b003b7cb3d7621202"
+role = "interoperability"
+protocol = "Independent native reacquisition verifies the complete production transition lease ended."
+hold = "The final peer File holds the successful probe until the test scope exits."
+release = "Peer descriptor drop releases the probe on normal exit, panic unwind or async cancellation."
+verification = "coordinate requires native reacquisition after bootstrap and retained transition lock path."
+[guard.lock.review.evidence]
+"crates/santi-estate/tests/operations/transition/locks.rs" = "a970368405f2a89226a4b08e381c88c5b5927669b451689d63f19b7eab3dd0d9"
+"crates/santi-estate/src/store/support/transition/quarantine.rs" = "0cca49cbde95f2cc6f9c7c7b4371ea3cc24f62c85c5d431f8eb2e8a85db4db2e"
+"crates/santi-estate/src/store/support/transition/mod.rs" = "2c17d5a6848b3277526305fb69973ff5602acecabaa4252640cc1b1fc9245e8c"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "0e1c15c8d40e47f50927d690bafb32f26b56894bf8679ad0b87f68d97140a3c1"
+role = "interoperability"
+protocol = "Independent Windows child probes the exclusive sidecar lease acquired through Radicula."
+hold = "The child holds a successful probe through process exit; a contended probe acquires no lock."
+release = "Windows closes the child's file handle at process exit; descriptor drop handles panic unwind."
+verification = "The parent waits for a contention exit before dropping its lease and a success exit after, then reacquires the lease."
+[guard.lock.review.evidence]
+"crates/santi-api/src/jobs/files/tests.rs" = "e994889f2167f3f6b7c7f9e919c3787c735fdc679986a7f020b2809e6ae5a2e0"
+"crates/santi-api/src/jobs/files.rs" = "b8bdbee8b9a25453db918ce7ef11826a570bab40152f991e6bb61ca49fc2a56b"
+
+[[guard.lock.review]]
+target = "x86_64-pc-windows-msvc"
+reference = "f067ed2052339cc1e4c590f4674f322520a841652977d4ae11fe21ae0982d3ac"
+role = "interoperability"
+protocol = "Independent Windows child probes the exclusive sidecar lease acquired through Radicula."
+hold = "The child holds a successful probe through process exit; a contended probe acquires no lock."
+release = "Windows closes the child's file handle at process exit; descriptor drop handles panic unwind."
+verification = "The parent waits for a contention exit before dropping its lease and a success exit after, then reacquires the lease."
+[guard.lock.review.evidence]
+"crates/santi-api/src/jobs/files/tests.rs" = "e994889f2167f3f6b7c7f9e919c3787c735fdc679986a7f020b2809e6ae5a2e0"
+"crates/santi-api/src/jobs/files.rs" = "b8bdbee8b9a25453db918ce7ef11826a570bab40152f991e6bb61ca49fc2a56b"
+
 [ectropy]
 
 [[ectropy.grant]]
