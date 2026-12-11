@@ -26,7 +26,7 @@ pub(crate) fn tools() -> Vec<Tool> {
 struct Shell<'a> {
     strand: &'a str,
     turn: &'a str,
-    call: &'a Call,
+    call: &'a crate::tool::Call,
     effect: &'a str,
     limit: Option<usize>,
     fixed: Option<shell::Script>,
@@ -64,21 +64,23 @@ impl Service {
         let shell = call.name == "shell" || due;
         let kind = (allowed && !barred && shell).then_some("shell");
         let created = crate::now();
+        let called = crate::tag("call");
         let tag = kind.map(|_| crate::tag("effect"));
-        let (held, effect) = self
+        let (call, effect) = self
             .store
-            .invoke(
+            .invoking(
                 santi_estate::Call {
-                    tag: &call.call,
+                    tag: &called,
                     turn,
                     tool: &call.name,
                     arguments: &call.arguments,
                     created: &created,
                 },
+                Some(&call.call),
                 tag.as_deref().map(|tag| santi_estate::Effect {
                     tag,
                     turn,
-                    call: Some(&call.call),
+                    call: Some(&called),
                     kind: kind.expect("effect kind"),
                     metadata: None,
                     created: &created,
@@ -87,14 +89,14 @@ impl Service {
             .await?;
         self.publish(
             strand,
-            stream::Payload::Tool(crate::tool::Beat::Called { call: held.clone() }),
+            stream::Payload::Tool(crate::tool::Beat::Called { call: call.clone() }),
         );
         let scope = "current runtime state";
         let result = if !allowed {
             reply::rejected(
                 self,
                 &call,
-                format!("unsupported tool on {scope}: {}", call.name),
+                format!("unsupported tool on {scope}: {}", call.tool),
                 output_limit,
             )
             .await?
@@ -131,9 +133,9 @@ impl Service {
                 control,
             )
             .await?
-        } else if call.name == "query" {
+        } else if call.tool == "query" {
             self.read(strand, &call, output_limit).await?
-        } else if maintaining && call.name == "material" {
+        } else if maintaining && call.tool == "material" {
             self.remedy(strand, &call, output_limit).await?
         } else if escape {
             self.compacted(strand, &call, output_limit).await?
@@ -141,7 +143,7 @@ impl Service {
             reply::rejected(
                 self,
                 &call,
-                format!("unsupported tool: {}", call.name),
+                format!("unsupported tool: {}", call.tool),
                 output_limit,
             )
             .await?
@@ -173,7 +175,7 @@ impl Service {
             .await?
             .map(|strand| strand.soul)
             .ok_or_else(|| "strand not found".to_string())?;
-        let args = match call.name.as_str() {
+        let args = match call.tool.as_str() {
             "feedback" => feedback::args(call, fixed),
             _ => argued::<shell::Script>(&call.arguments),
         };
@@ -184,7 +186,7 @@ impl Service {
                         strand,
                         turn,
                         soul: &soul,
-                        call: &call.call,
+                        call: &call.id,
                         effect,
                     },
                     args,
@@ -203,7 +205,7 @@ impl Service {
                         effect,
                         santi_estate::Redemption {
                             result: &crate::tag("result"),
-                            call: &call.call,
+                            call: &call.id,
                             output: None,
                             error: Some(&error),
                             outcome: effect::Outcome::Unapplied,
@@ -221,7 +223,7 @@ impl Service {
                     effect,
                     santi_estate::Redemption {
                         result: &crate::tag("result"),
-                        call: &call.call,
+                        call: &call.id,
                         output: None,
                         error: Some(&error),
                         outcome: effect::Outcome::Unapplied,
@@ -241,21 +243,19 @@ impl Service {
             saved: output_limit.map(|_| {
                 shell::Saved::at(
                     self.placed(crate::workspace::Root::Strand, strand),
-                    &call.call,
+                    &call.id,
                 )
             }),
         };
         match shell::ran(prepared, bounds, control).await {
-            shell::Outcome::Expired(output) => {
-                reply::expired(self, effect, &call.call, output).await
-            }
+            shell::Outcome::Expired(output) => reply::expired(self, effect, &call.id, output).await,
             shell::Outcome::Captured(output) => {
                 self.store
                     .redeem(
                         effect,
                         santi_estate::Redemption {
                             result: &crate::tag("result"),
-                            call: &call.call,
+                            call: &call.id,
                             output: Some(&output),
                             error: None,
                             outcome: effect::Outcome::Applied,
@@ -271,7 +271,7 @@ impl Service {
                         effect,
                         santi_estate::Redemption {
                             result: &crate::tag("result"),
-                            call: &call.call,
+                            call: &call.id,
                             output: None,
                             error: Some(&error),
                             outcome: effect::Outcome::Unapplied,

@@ -20,11 +20,11 @@ impl Service {
         let mut invocations = Vec::with_capacity(calls.len());
         for (call, limit) in calls.into_iter().zip(limits) {
             let attempt = match call.name.as_str() {
-                "compact" => match asked(&call) {
+                "compact" => match asked(&call.arguments) {
                     Ok(request) => Attempt::Compact(Box::new(request)),
                     Err(error) => Attempt::Rejected(error),
                 },
-                "query" => match self.queried(address.strand, &call).await {
+                "query" => match self.queried(address.strand, &call.arguments).await {
                     Ok(value) => Attempt::Query(value),
                     Err(error) => Attempt::Rejected(error),
                 },
@@ -36,7 +36,8 @@ impl Service {
             };
             invocations.push(Invocation {
                 call: crate::tool::Call {
-                    id: call.call,
+                    id: crate::tag("call"),
+                    call: Some(call.call),
                     turn: address.turn.into(),
                     tool: call.name,
                     arguments: call.arguments,

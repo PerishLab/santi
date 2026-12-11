@@ -1,4 +1,5 @@
-use santi_provider::{Call, Function, Tool};
+use crate::tool::Call;
+use santi_provider::{Function, Tool};
 use serde::Deserialize;
 use std::collections::HashSet;
 

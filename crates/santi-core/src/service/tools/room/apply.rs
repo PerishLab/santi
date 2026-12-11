@@ -1,4 +1,4 @@
-use santi_provider::Call;
+use crate::tool::Call;
 
 use crate::compact;
 use crate::service::Service;
@@ -12,7 +12,7 @@ impl Service {
         call: &Call,
         limit: Option<usize>,
     ) -> Result<crate::tool::Reply, String> {
-        let result = match asked(call) {
+        let result = match asked(&call.arguments) {
             Ok(request) => self.exec(strand, request).await,
             Err(error) => Err(error),
         };
@@ -25,7 +25,7 @@ impl Service {
                 self.store
                     .replying(santi_estate::Reply {
                         tag: &crate::tag("result"),
-                        call: &call.call,
+                        call: &call.id,
                         output: Some(&output),
                         error: None,
                         created: &crate::now(),
@@ -37,8 +37,7 @@ impl Service {
     }
 }
 
-pub(super) fn asked(call: &Call) -> Result<compact::Exec, String> {
-    let value = &call.arguments;
+pub(super) fn asked(value: &serde_json::Value) -> Result<compact::Exec, String> {
     let summary = value
         .get("summary")
         .and_then(serde_json::Value::as_str)

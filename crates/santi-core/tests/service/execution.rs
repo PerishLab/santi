@@ -173,6 +173,7 @@ async fn rounds() {
     bootstrap(&temp).await;
     let provider = Arc::new(Budgeted {
         rounds: usize::MAX,
+        command: Some("echo round".into()),
         ..Default::default()
     });
     let service = Service::open(

@@ -8,6 +8,9 @@ use crate::Timestamp;
 #[schema(as = tool::Call)]
 pub struct Call {
     pub id: String,
+    #[serde(skip)]
+    #[schema(ignore)]
+    pub call: Option<String>,
     pub turn: String,
     pub tool: String,
     pub arguments: Value,

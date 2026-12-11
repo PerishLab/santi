@@ -280,6 +280,7 @@ pub(super) const TEXT: &[(&str, &str, Class)] = &[
     ("turn:thinkingspan", "created", Time),
     ("turn:thinkingspan", "updated", Time),
     ("turn:toolcall", "tag", Own),
+    ("turn:toolcall", "call", Provenance),
     ("turn:toolcall", "tool", Content),
     ("turn:toolcall", "arguments", Content),
     ("turn:toolcall", "created", Time),

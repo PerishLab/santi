@@ -2,8 +2,9 @@ use crate::service::{
     Service,
     tools::{argued, reply},
 };
+use crate::tool::Call;
 use crate::{environ::Scope, material};
-use santi_provider::{Call, Function, Tool};
+use santi_provider::{Function, Tool};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -56,7 +57,7 @@ impl Service {
                         owner,
                         material::Command {
                             reference,
-                            operation: Some(call.call.clone()),
+                            operation: Some(call.id.clone()),
                         },
                     )
                     .await?;
@@ -77,7 +78,7 @@ impl Service {
                 self.store
                     .replying(santi_estate::Reply {
                         tag: &crate::tag("result"),
-                        call: &call.call,
+                        call: &call.id,
                         output: Some(&santi_estate::bounded(value, limit)),
                         error: None,
                         created: &crate::now(),

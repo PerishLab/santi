@@ -1,4 +1,5 @@
-use santi_provider::{Call, Function, Tool};
+use crate::tool::Call;
+use santi_provider::{Function, Tool};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -41,9 +42,9 @@ impl Service {
     pub(in crate::service) async fn queried(
         &self,
         strand: &str,
-        call: &Call,
+        arguments: &Value,
     ) -> Result<Value, String> {
-        let args: Lookup = argued(&call.arguments)?;
+        let args: Lookup = argued(arguments)?;
         match args.kind {
             Kind::Slots => self.slots(strand).await,
             Kind::Messages => self.headers(strand, args.offset).await,
@@ -120,12 +121,12 @@ impl Service {
         call: &Call,
         limit: Option<usize>,
     ) -> Result<crate::tool::Reply, String> {
-        match self.queried(strand, call).await {
+        match self.queried(strand, &call.arguments).await {
             Ok(output) => {
                 self.store
                     .replying(santi_estate::Reply {
                         tag: &crate::tag("result"),
-                        call: &call.call,
+                        call: &call.id,
                         output: Some(&santi_estate::bounded(output, limit)),
                         error: None,
                         created: &crate::now(),

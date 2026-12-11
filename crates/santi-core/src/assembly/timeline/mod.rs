@@ -83,7 +83,7 @@ impl Timeline<'_> {
     async fn project(
         &self,
         entry: &strand::Entry,
-        calls: &mut BTreeMap<String, String>,
+        calls: &mut BTreeMap<String, (String, String)>,
         receipts: &BTreeMap<String, String>,
     ) -> Result<Option<Item>, String> {
         match entry.kind {
@@ -125,7 +125,7 @@ impl Timeline<'_> {
     async fn call(
         &self,
         target: &str,
-        calls: &mut BTreeMap<String, String>,
+        calls: &mut BTreeMap<String, (String, String)>,
     ) -> Result<Option<Item>, String> {
         let call = self
             .store
@@ -133,9 +133,10 @@ impl Timeline<'_> {
             .await?
             .ok_or_else(|| format!("tool call {target} missing"))?;
         let raw = serde_json::to_string(&call.arguments).map_err(|error| error.to_string())?;
-        calls.insert(call.id.clone(), call.created);
+        let wire = call.call.unwrap_or_else(|| call.id.clone());
+        calls.insert(call.id, (wire.clone(), call.created));
         Ok(Some(Item::Call {
-            call: call.id,
+            call: wire,
             name: call.tool,
             raw,
         }))
@@ -144,24 +145,32 @@ impl Timeline<'_> {
     async fn reply(
         &self,
         target: &str,
-        calls: &mut BTreeMap<String, String>,
+        calls: &mut BTreeMap<String, (String, String)>,
     ) -> Result<Option<Item>, String> {
         let reply = self
             .store
             .reply(target)
             .await?
             .ok_or_else(|| format!("tool result {target} missing"))?;
+        let (wire, created) = match calls.remove(&reply.call) {
+            Some((wire, created)) => (wire, Some(created)),
+            None => {
+                let call = self
+                    .store
+                    .call(&reply.call)
+                    .await?
+                    .ok_or_else(|| format!("tool call {} missing", reply.call))?;
+                (call.call.unwrap_or(call.id), None)
+            }
+        };
         let output = serde_json::to_string(&json!({
             "ok": reply.error.is_none(),
             "output": reply.output,
             "error": reply.error,
-            "timing": timing::reported(calls.remove(&reply.call).as_deref(), &reply.created),
+            "timing": timing::reported(created.as_deref(), &reply.created),
         }))
         .map_err(|error| error.to_string())?;
-        Ok(Some(Item::Output {
-            call: reply.call,
-            output,
-        }))
+        Ok(Some(Item::Output { call: wire, output }))
     }
 }
 

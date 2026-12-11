@@ -10,6 +10,7 @@ pub(super) fn plug(graph: &mut Graph) {
 fn call() -> Spec {
     Spec::build("ToolCall")
         .sole("tag", Atom::Text)
+        .optional("call", Atom::Text, Only::Free)
         .field("tool", Atom::Text)
         .field("arguments", Atom::Text)
         .field("created", Atom::Text)

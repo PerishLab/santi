@@ -4,9 +4,15 @@ use crate::store::Store;
 use crate::store::support::read;
 
 pub(super) async fn call(store: &Store, row: &keel::Row) -> Result<tool::Call, String> {
+    let turn = read::related(&store.core, "Turn", read::int(row, "turn")?).await?;
+    called(row, turn)
+}
+
+pub(super) fn called(row: &keel::Row, turn: String) -> Result<tool::Call, String> {
     Ok(tool::Call {
         id: read::text(row, "tag")?.to_string(),
-        turn: read::related(&store.core, "Turn", read::int(row, "turn")?).await?,
+        call: row.text("call").map(str::to_string),
+        turn,
         tool: read::text(row, "tool")?.to_string(),
         arguments: serde_json::from_str(read::text(row, "arguments")?)
             .map_err(|error| error.to_string())?,

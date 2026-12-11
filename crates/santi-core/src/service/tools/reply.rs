@@ -1,4 +1,4 @@
-use santi_provider::Call;
+use crate::tool::Call;
 
 use super::Service;
 
@@ -13,7 +13,7 @@ pub(super) async fn rejected(
         .store
         .replying(santi_estate::Reply {
             tag: &crate::tag("result"),
-            call: &call.call,
+            call: &call.id,
             output: None,
             error: Some(&error),
             created: &crate::now(),
