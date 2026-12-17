@@ -91,7 +91,7 @@ impl Service {
                 return self.stumbled(&strand.id, drive, Cause::Strand(error)).await;
             }
         };
-        let provider = match self.providers.build(&effective) {
+        let provider = match self.routed(&effective) {
             Ok(provider) => provider,
             Err(error) => {
                 return self.stumbled(&strand.id, drive, Cause::Other(error)).await;

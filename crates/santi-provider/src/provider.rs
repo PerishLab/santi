@@ -115,6 +115,17 @@ pub type Streaming = Pin<Box<dyn Stream<Item = Result<Event, String>> + Send + '
 #[async_trait]
 pub trait Provider: Send + Sync {
     fn metadata(&self) -> Metadata;
+    fn window(&self) -> Option<(&str, &santi_model::budget::Window, &[u8])> {
+        None
+    }
+
+    fn projection(&self, _: &Request) -> Option<Value> {
+        None
+    }
+
+    fn output(&self) -> Option<u32> {
+        None
+    }
 
     fn prepare(&self, mut request: Request) -> Result<Request, String> {
         request

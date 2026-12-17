@@ -4,7 +4,7 @@ use crate::thinking;
 
 #[derive(Default)]
 pub(super) struct Ledger {
-    round: thinking::Round,
+    pub(super) round: thinking::Round,
     anchor: Option<String>,
     heard: bool,
     filed: bool,

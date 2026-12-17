@@ -68,6 +68,8 @@ pub struct Service {
     pub(crate) context: radicula_context::Context,
     providers: Arc<dyn crate::provider::Resolver>,
     declaration: Declaration,
+    windows: Arc<BTreeMap<String, budget::Window>>,
+    samples: Arc<Mutex<HashMap<String, flow::tokens::Sample>>>,
     pins: Arc<Mutex<HashMap<String, Arc<dyn Provider>>>>,
     pub(crate) config: Config,
     renders: Arc<Mutex<HashMap<render::Key, crate::render::View>>>,
@@ -155,6 +157,8 @@ impl Service {
             context,
             providers,
             declaration,
+            windows: Default::default(),
+            samples: Default::default(),
             pins: Arc::new(Mutex::new(HashMap::new())),
             config,
             renders: Arc::new(Mutex::new(HashMap::new())),
@@ -260,7 +264,7 @@ impl Service {
 
     pub(crate) async fn preview(&self, strand: &str) -> Result<Arc<dyn Provider>, String> {
         let effective = self.selected(strand).await?;
-        self.providers.build(&effective)
+        self.routed(&effective)
     }
 
     pub(crate) async fn current(&self, strand: &str) -> Result<Arc<dyn Provider>, String> {
@@ -295,7 +299,7 @@ impl Service {
                 "turn {turn} inference snapshot missing: history unknown"
             ));
         };
-        let provider = self.providers.build(&snapshot)?;
+        let provider = self.routed(&snapshot)?;
         self.remember(turn, provider.clone());
         Ok(provider)
     }

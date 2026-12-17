@@ -25,19 +25,34 @@ async fn admitted() {
     use std::time::Duration;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let endpoint = format!("http://{}/v1", listener.local_addr().unwrap());
-    let provider = Router::new().route("/v1/responses", post(|| async {
-        ([("content-type","text/event-stream")], concat!(
-            "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"}\n\n",
-            "data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_scene\"}}\n\n",
-        ))
+    let provider=Router::new().route("/v1/responses",post(|body:String|async move {
+        let usage=serde_json::json!({"input_tokens":body.len()/3, "input_tokens_details":{"cached_tokens":1000}});
+        let frame=serde_json::json!({"type":"response.completed","response":{"id":"resp_scene","usage":usage}});
+        ([("content-type","text/event-stream")],format!("data: {{\"type\":\"response.output_text.delta\",\"delta\":\"ok\"}}\n\ndata: {frame}\n\n"))
     }));
     let task = tokio::spawn(async move { axum::serve(listener, provider).await.unwrap() });
-    let (_root, app) = serve(
+    let (_root, app) = configured(
         Declaration {
             scenario: Some("gateway/family/routine".into()),
             ..Default::default()
         },
         &endpoint,
+        toml::from_str(
+            r#"
+[trial]
+provider="gateway"
+access="operator"
+model="service-model"
+mode="observe"
+capacity=20000
+output=4000
+safety=1000
+remind=100
+prepare=200
+maintain=300
+"#,
+        )
+        .unwrap(),
     )
     .await;
     let (_, created) = call(&app, "POST", "/api/v1/strands", None).await;
@@ -88,4 +103,28 @@ async fn admitted() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(&turn["inference"], effective);
     task.abort();
+    let uri = format!("/api/v1/strands/{strand}/budget");
+    let (status, audit) = call(&app, "GET", &uri, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let tokens = &audit["tokens"];
+    assert_eq!(tokens["source"], "windows.trial");
+    assert_eq!(tokens["window"]["mode"], "observe");
+    assert_eq!(tokens["basis"], "reported_input_plus_bytes", "{tokens}");
+    assert_eq!(
+        tokens["estimate"].as_u64().unwrap(),
+        tokens["previous"].as_u64().unwrap() + tokens["delta"].as_u64().unwrap()
+    );
+    assert!(tokens["archive"]["first"].is_string(), "{tokens}");
+    let (status, _) = call(
+        &app,
+        "PATCH",
+        &format!("/api/v1/strands/{strand}/inference"),
+        Some(serde_json::json!({"scenario":"gateway/family/review"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, legacy) = call(&app, "GET", &uri, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(legacy.get("tokens").is_none());
+    let _: santi_core::budget::Snapshot = serde_json::from_value(legacy).unwrap();
 }

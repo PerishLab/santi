@@ -72,6 +72,12 @@ impl Gemini {
 
 #[async_trait]
 impl Provider for Gemini {
+    fn projection(&self, request: &Request) -> Option<Value> {
+        self.body(request, true).ok()
+    }
+    fn output(&self) -> Option<u32> {
+        self.config.ceiling
+    }
     fn metadata(&self) -> Metadata {
         Metadata {
             provider: Arc::from(self.config.provider.as_str()),

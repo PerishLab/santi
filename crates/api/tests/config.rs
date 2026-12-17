@@ -245,3 +245,57 @@ mod materials;
 
 #[path = "config/inference.rs"]
 mod inference;
+
+#[test]
+fn windows() {
+    use santi_core::budget::{Mode, Window};
+    assert!(read("").windows.is_empty());
+    let mut windows = read(
+        r#"
+[windows.large]
+provider="gateway"
+access="primary"
+model="model/v1"
+mode="observe"
+capacity=200000
+output=12000
+safety=4000
+remind=150000
+prepare=170000
+maintain=180000
+"#,
+    )
+    .windows;
+    Window::validate(&windows).unwrap();
+    let w = windows["large"].clone();
+    assert_eq!(w.mode, Mode::Observe);
+    assert_eq!(w.ceiling(), 184000);
+    windows.insert("duplicate".into(), w.clone());
+    assert!(
+        Window::validate(&windows)
+            .unwrap_err()
+            .contains("duplicate")
+    );
+    for bad in [
+        Window {
+            output: u64::MAX,
+            ..w.clone()
+        },
+        Window {
+            prepare: w.maintain,
+            ..w.clone()
+        },
+        Window {
+            access: "".into(),
+            ..w.clone()
+        },
+    ] {
+        windows.clear();
+        windows.insert("bad".into(), bad);
+        assert!(
+            Window::validate(&windows)
+                .unwrap_err()
+                .contains("windows.bad")
+        );
+    }
+}

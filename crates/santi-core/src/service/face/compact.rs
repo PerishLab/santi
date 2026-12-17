@@ -74,6 +74,7 @@ impl Service {
                 created: &crate::now(),
             })
             .await?;
+        self.samples.lock().unwrap().remove(&strand.id);
         self.rearm(&strand.id);
         match self.estimate(provider.as_ref(), &strand.id).await {
             Ok(after) => {

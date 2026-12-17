@@ -59,6 +59,15 @@ impl Service {
             .map(|state| state.detail.clone())
     }
 
+    pub(in crate::service) fn restricted(&self, turn: &str) -> bool {
+        self.reason(turn).as_deref() == Some("context_budget")
+            && self.pinned(turn).is_ok_and(|provider| {
+                provider
+                    .window()
+                    .is_some_and(|(_, w, _)| w.mode == crate::budget::Mode::Enforce)
+            })
+    }
+
     pub(in crate::service) fn replied(&self, turn: &str) -> bool {
         let mut settlements = self.settlements.lock().unwrap();
         match settlements.get_mut(turn) {

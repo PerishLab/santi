@@ -26,6 +26,22 @@ impl jobs::Supervisor for Idle {
 }
 
 async fn serve(declaration: Declaration, endpoint: &str) -> (tempfile::TempDir, axum::Router) {
+    configured(declaration, endpoint, Default::default()).await
+}
+
+async fn configured(
+    declaration: Declaration,
+    endpoint: &str,
+    windows: std::collections::BTreeMap<String, santi_core::budget::Window>,
+) -> (tempfile::TempDir, axum::Router) {
+    let (root, service) = isolated(declaration, endpoint).await;
+    (
+        root,
+        super::super::router(service.windows(windows).unwrap()),
+    )
+}
+
+async fn isolated(declaration: Declaration, endpoint: &str) -> (tempfile::TempDir, Service) {
     let root = tempfile::tempdir().unwrap();
     let database = root.path().join("db");
     let store = santi_core::Store::bootstrap(
@@ -66,7 +82,7 @@ async fn serve(declaration: Declaration, endpoint: &str) -> (tempfile::TempDir, 
     )
     .await
     .unwrap();
-    (root, super::super::router(service))
+    (root, service)
 }
 
 async fn fixture() -> (tempfile::TempDir, axum::Router) {
@@ -139,3 +155,6 @@ mod media;
 mod read;
 #[path = "write.rs"]
 mod write;
+
+#[path = "tokens.rs"]
+mod tokens;

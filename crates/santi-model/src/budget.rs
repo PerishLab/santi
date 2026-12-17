@@ -1,5 +1,7 @@
+mod window;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+pub use window::*;
 
 use santi_error::Incident;
 
@@ -52,6 +54,8 @@ pub struct Pressure {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[schema(as = budget::Snapshot)]
 pub struct Snapshot {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<Tokens>,
     pub strand: String,
     pub request: Request,
     pub pressure: Option<Pressure>,

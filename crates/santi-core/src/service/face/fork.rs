@@ -111,6 +111,7 @@ impl Service {
             .ok_or_else(|| "strand not found".to_string())?;
         let bucket = object::Bucket::new(&strand.soul, tag)?;
         let (retirement, jobs) = self.store.retire(tag).await?;
+        self.samples.lock().unwrap().remove(tag);
         let mut faults = Vec::new();
         if let Some(home) = self.placed(crate::workspace::Root::Strand, tag).parent() {
             faults.extend(remove(home).err());

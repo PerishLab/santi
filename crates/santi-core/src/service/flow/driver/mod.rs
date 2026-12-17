@@ -16,6 +16,7 @@ mod round;
 mod run;
 
 struct Output {
+    report: thinking::Round,
     calls: Vec<Call>,
     completed: Option<String>,
     active: Option<String>,
@@ -77,6 +78,7 @@ impl Driver<'_, '_> {
             }
         }
         Ok(Output {
+            report: self.ledger.round,
             calls: self.calls,
             completed: self.completed,
             active: self.active,

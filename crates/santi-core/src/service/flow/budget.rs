@@ -117,14 +117,37 @@ impl Service {
         provider: &dyn santi_provider::Provider,
         strand: &str,
         turn: &str,
-        (request, estimate): (&santi_provider::Request, &budget::Estimate),
+        (request, estimate, tokens): (
+            &santi_provider::Request,
+            &budget::Estimate,
+            Option<&budget::Tokens>,
+        ),
     ) -> Result<Option<Fault>, String> {
-        let Some(budget) = self.budget(provider) else {
-            return Ok(None);
+        let cap = self.budget(provider);
+        let Some(budget) = cap.as_ref().filter(|c| estimate.total > c.ceiling()) else {
+            let Some(t) = tokens.filter(|t| {
+                t.pressed() && (self.settlement(turn).is_none() || t.stage == budget::Stage::Refuse)
+            }) else {
+                return Ok(None);
+            };
+            let error = self
+                .pressure(Pressure {
+                    strand,
+                    code: "input_token_limit",
+                    text: "context paused at input token preflight",
+                    operation: "provider_preflight",
+                    provider: Some(&t.window.provider),
+                    model: Some(&request.model),
+                    source: Some(&t.source),
+                    bytes: cap.as_ref().map(budget::Cap::ceiling),
+                    estimate,
+                    observed: Some(turn),
+                    metadata: json!({"tokens":t,"maintenance_pause":true}),
+                })
+                .await?;
+            self.dispatched().await;
+            return Ok(Some(error));
         };
-        if estimate.total <= budget.ceiling() {
-            return Ok(None);
-        }
         let metadata = provider.metadata();
         let strand = self
             .store
