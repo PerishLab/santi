@@ -37,18 +37,31 @@ impl Store {
     pub async fn retirement(&self, tag: &str) -> Result<Option<Retirement>, String> {
         read::one(&self.core, "Retirement", "tag", tag)
             .await?
-            .map(|row| {
-                Ok(Retirement {
-                    id: read::text(&row, "tag")?.into(),
-                    ended: read::text(&row, "ended")?.into(),
-                    jobs: serde_json::from_str(read::text(&row, "jobs")?)
-                        .map_err(|error| error.to_string())?,
-                    messages: count(&row, "messages")?,
-                    turns: count(&row, "turns")?,
-                })
-            })
+            .map(evidence)
             .transpose()
     }
+
+    pub(in crate::store) async fn retired(
+        tx: &mut Tx<'_, Sqlite>,
+        tag: &str,
+    ) -> Result<bool, Error> {
+        let row = tx.one(&form("Retirement").when("tag", Op::Eq, tag)).await?;
+        Ok(row
+            .map(evidence)
+            .transpose()
+            .map_err(Error::Adapt)?
+            .is_some())
+    }
+}
+
+fn evidence(row: Row) -> Result<Retirement, String> {
+    Ok(Retirement {
+        id: read::text(&row, "tag")?.into(),
+        ended: read::text(&row, "ended")?.into(),
+        jobs: serde_json::from_str(read::text(&row, "jobs")?).map_err(|error| error.to_string())?,
+        messages: count(&row, "messages")?,
+        turns: count(&row, "turns")?,
+    })
 }
 
 fn count(row: &Row, field: &str) -> Result<usize, String> {

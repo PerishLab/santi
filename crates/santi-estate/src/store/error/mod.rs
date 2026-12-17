@@ -1,7 +1,7 @@
 use super::{Store, read};
 use keel::adapt::db::Sqlite;
 use keel::{Op, Tx, form};
-use santi_error::{Fault, Incident, Scope, Transition};
+use santi_error::{Fault, Incident, Ruled, Scope, Transition};
 
 mod codec;
 mod history;
@@ -33,6 +33,28 @@ impl Store {
     pub async fn raise(&self, draft: santi_error::Draft, now: &str) -> Result<Fault, String> {
         self.core
             .batch(async |tx| raise(tx, draft, now).await)
+            .await
+            .map_err(read::error)
+    }
+
+    pub async fn stalled(
+        &self,
+        draft: santi_error::Draft,
+        now: &str,
+    ) -> Result<Option<Fault>, String> {
+        self.core
+            .batch(async |tx| {
+                if let Some(seat) = Reader(tx).target(&draft).await? {
+                    return Reader(tx).open(seat, draft, now).await.map(Some);
+                }
+                if draft.scope.kind == "strand"
+                    && draft.descriptor.code == santi_model::drive::Error::Failed.descriptor().code
+                    && Store::retired(tx, &draft.scope.id).await?
+                {
+                    return Ok(None);
+                }
+                Err(missing(&draft.scope))
+            })
             .await
             .map_err(read::error)
     }
@@ -156,24 +178,15 @@ pub(in crate::store) async fn raise(
     draft: santi_error::Draft,
     now: &str,
 ) -> Result<Fault, keel::adapt::Error> {
-    if draft.key != draft.descriptor.key(&draft.scope.kind, &draft.scope.id) {
-        return Err(keel::adapt::Error::Adapt(
-            "incident key does not match its descriptor and scope".into(),
-        ));
-    }
-    let seat = Reader(tx).seat(&draft.scope).await?.ok_or_else(|| {
-        keel::adapt::Error::Missing(format!("{} {}", draft.scope.kind, draft.scope.id))
-    })?;
-    let row = Reader(tx).active(&seat, draft.descriptor.code).await?;
-    let existing = row
-        .as_ref()
-        .map(|row| codec::incident(row, &seat.scope).map_err(adapt))
-        .transpose()?;
-    let mutation = santi_error::engine().open(existing.as_ref(), draft, now);
-    persist::Writer(tx)
-        .opened(&seat, row.map(|row| row.key()), &mutation)
-        .await?;
-    Ok(mutation.error)
+    let seat = Reader(tx)
+        .target(&draft)
+        .await?
+        .ok_or_else(|| missing(&draft.scope))?;
+    Reader(tx).open(seat, draft, now).await
+}
+
+fn missing(scope: &Scope) -> keel::adapt::Error {
+    keel::adapt::Error::Missing(format!("{} {}", scope.kind, scope.id))
 }
 
 pub(in crate::store) async fn resolve(
@@ -208,6 +221,36 @@ pub(in crate::store) async fn key(
 struct Reader<'a, 'tx>(&'a mut Tx<'tx, Sqlite>);
 
 impl Reader<'_, '_> {
+    async fn open(
+        &mut self,
+        seat: Seat,
+        draft: santi_error::Draft,
+        now: &str,
+    ) -> Result<Fault, keel::adapt::Error> {
+        let row = self.active(&seat, draft.descriptor.code).await?;
+        let existing = row
+            .as_ref()
+            .map(|row| codec::incident(row, &seat.scope).map_err(adapt))
+            .transpose()?;
+        let mutation = santi_error::engine().open(existing.as_ref(), draft, now);
+        persist::Writer(self.0)
+            .opened(&seat, row.map(|row| row.key()), &mutation)
+            .await?;
+        Ok(mutation.error)
+    }
+
+    async fn target(
+        &mut self,
+        draft: &santi_error::Draft,
+    ) -> Result<Option<Seat>, keel::adapt::Error> {
+        if draft.key != draft.descriptor.key(&draft.scope.kind, &draft.scope.id) {
+            return Err(keel::adapt::Error::Adapt(
+                "incident key does not match its descriptor and scope".into(),
+            ));
+        }
+        self.seat(&draft.scope).await
+    }
+
     async fn seat(&mut self, scope: &Scope) -> Result<Option<Seat>, keel::adapt::Error> {
         let (unit, owner, field) = match scope.kind.as_str() {
             "soul" => ("SoulIncident", "Soul", "soul"),

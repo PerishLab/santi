@@ -165,6 +165,8 @@ mod dispatch;
 mod external;
 mod face;
 mod failure;
+#[cfg(test)]
+mod tests;
 
 pub(super) fn erred(descriptor: santi_error::Descriptor, strand: &str, message: String) -> Fault {
     engine().transient(crate::Signal {

@@ -1,7 +1,20 @@
 use crate::service::Service;
 use crate::{Fault, Ruled, catalog, engine};
 
-use super::Drive;
+use super::{Drive, drive};
+
+pub(super) enum Cause {
+    Strand(String),
+    Other(String),
+}
+
+impl Drive<'_> {
+    fn completion(self) -> bool {
+        self.operation == "turn_completion_poke"
+            && self.trigger == "strand_send"
+            && self.inbox.is_none()
+    }
+}
 
 impl Service {
     pub(in crate::service) async fn gated(
@@ -32,15 +45,29 @@ impl Service {
         self.store.raise(draft, &crate::now()).await.map(Some)
     }
 
-    pub(super) async fn stumbled(&self, strand: &str, drive: Drive<'_>, detail: String) -> Fault {
+    pub(super) async fn stumbled(
+        &self,
+        strand: &str,
+        drive: Drive<'_>,
+        cause: Cause,
+    ) -> drive::Outcome {
         let pending = self
             .store
             .inboxes(strand)
             .await
             .map(|pending| pending.len())
             .unwrap_or_default();
-        self.recorded(strand, drive, unstarted(strand, drive, &detail, pending))
-            .await
+        let eligible = matches!(cause, Cause::Strand(_)) && drive.completion() && pending == 0;
+        let (Cause::Strand(detail) | Cause::Other(detail)) = cause;
+        let draft = unstarted(strand, drive, &detail, pending);
+        if !eligible {
+            return drive::Outcome::Failed(self.recorded(strand, drive, draft).await);
+        }
+        let Some(result) = self.store.stalled(draft, &crate::now()).await.transpose() else {
+            return drive::Outcome::Idle;
+        };
+        self.degrade();
+        drive::Outcome::Failed(self.reported(strand, drive, result).await)
     }
 
     pub(super) async fn declined(
@@ -61,7 +88,17 @@ impl Service {
 
     async fn recorded(&self, strand: &str, drive: Drive<'_>, draft: santi_error::Draft) -> Fault {
         self.degrade();
-        let error = match self.store.raise(draft, &crate::now()).await {
+        let result = self.store.raise(draft, &crate::now()).await;
+        self.reported(strand, drive, result).await
+    }
+
+    async fn reported(
+        &self,
+        strand: &str,
+        drive: Drive<'_>,
+        result: Result<Fault, String>,
+    ) -> Fault {
+        let error = match result {
             Ok(error) => error,
             Err(persistence_error) => engine().transient(crate::Signal {
                 descriptor: catalog::UNSAVED,
