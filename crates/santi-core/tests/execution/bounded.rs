@@ -20,6 +20,8 @@ async fn ran(command: &str, shell: usize) -> Ran {
 async fn bounded(command: &str, shell: usize, timeout: u64) -> Ran {
     let temp = tempfile::tempdir().expect("temp dir");
     bootstrap(&temp).await;
+    #[cfg(windows)]
+    let _permit = GATE.acquire().await.unwrap();
     let provider = Arc::new(Budgeted {
         rounds: 1,
         command: Some(command.to_string()),

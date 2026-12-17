@@ -5,7 +5,12 @@ use tokio::{process::Child, task::JoinHandle};
 
 type Reader = JoinHandle<Result<bound::Pipe, String>>;
 
+#[cfg(windows)]
+use super::windows;
+
 struct Process {
+    #[cfg(windows)]
+    tree: windows::Tree,
     child: Child,
     #[cfg(unix)]
     group: Option<u32>,
@@ -37,37 +42,30 @@ pub(in crate::service::tools) async fn ran(
     bounds: Bounds,
     control: &Control,
 ) -> Outcome {
+    #[cfg(windows)]
+    if let Some(cause) = control.cause() {
+        return stopped(cause);
+    }
     let Prepared { command, cwd } = prepared;
-    let mut process = match Process::spawn(command, bounds.bytes) {
+    let mut process = match Process::spawn(command, bounds.bytes).await {
         Ok(process) => process,
         Err(error) => return error,
     };
-    let (end, mut pending) = process.wait(bounds.timeout, control).await;
-    if !matches!(end, End::Complete)
-        && let Err(error) = process.kill()
-    {
-        process.stdout.abort();
-        process.stderr.abort();
-        return Outcome::Unknown(format!(
-            "shell deadline/stop could not reclaim its process group: {error}"
-        ));
-    }
-    let collected =
-        tokio::time::timeout(Duration::from_secs(1), pending.finish(&mut process)).await;
-    let parts = match collected {
-        Ok(Ok(parts)) => parts,
-        Ok(Err(error)) => return Outcome::Unknown(error),
-        Err(_) => {
-            process.stdout.abort();
-            process.stderr.abort();
-            return Outcome::Unknown("shell process was interrupted but its status or output pipes did not close; partial external effects remain possible".into());
-        }
+    let (end, pending) = process.wait(bounds.timeout, control).await;
+    #[cfg(windows)]
+    let end = control.cause().map_or(end, End::Stopped);
+    let parts = match process.collect(pending, &end).await {
+        Ok(parts) => parts,
+        Err(error) => return error,
     };
     if let End::Stopped(cause) = end {
-        return Outcome::Stopped(format!(
-            "shell process tree interrupted by {}",
-            cause.encode()
-        ));
+        return stopped(cause);
+    }
+    #[cfg(windows)]
+    if matches!(end, End::Expired)
+        && let Some(cause) = control.cause()
+    {
+        return stopped(cause);
     }
     let seconds = bounds.timeout.as_secs_f64();
     let output = captured(Capture {
@@ -87,20 +85,46 @@ pub(in crate::service::tools) async fn ran(
     }
 }
 
+fn unknown(error: String) -> Outcome {
+    #[cfg(windows)]
+    let error = format!("{error}; partial external effects remain possible");
+    Outcome::Unknown(error)
+}
+
+fn stopped(cause: crate::turn::Cause) -> Outcome {
+    Outcome::Stopped(format!(
+        "shell process tree interrupted by {}",
+        cause.encode()
+    ))
+}
+
 impl Process {
-    fn spawn(command: std::process::Command, bytes: Option<usize>) -> Result<Self, Outcome> {
+    async fn spawn(command: std::process::Command, bytes: Option<usize>) -> Result<Self, Outcome> {
         let mut command = tokio::process::Command::from(command);
         command.kill_on_drop(true);
+        #[cfg(windows)]
+        let tree = windows::Tree::prepare(&mut command)
+            .map_err(|error| Outcome::Failed(format!("failed to prepare shell job: {error}")))?;
         let mut child = command
             .spawn()
             .map_err(|error| Outcome::Failed(format!("failed to spawn shell process: {error}")))?;
         let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+            #[cfg(windows)]
+            return Err(windows::cleanup(&mut child, io::Error::other("missing shell pipe")).await);
+            #[cfg(not(windows))]
             let _ = child.start_kill();
+            #[cfg(not(windows))]
             return Err(Outcome::Unknown(
                 "shell was spawned but stdout or stderr pipe was unavailable".into(),
             ));
         };
+        #[cfg(windows)]
+        if let Err(error) = tree.launch(&child) {
+            return Err(windows::cleanup(&mut child, error).await);
+        }
         Ok(Self {
+            #[cfg(windows)]
+            tree,
             #[cfg(unix)]
             group: child.id(),
             child,
@@ -128,6 +152,36 @@ impl Process {
         (end, pending)
     }
 
+    async fn collect(&mut self, mut pending: Pending, end: &End) -> Result<Collected, Outcome> {
+        let interrupted = !matches!(end, End::Complete);
+        if interrupted && let Err(error) = self.kill() {
+            self.stdout.abort();
+            self.stderr.abort();
+            return Err(unknown(format!(
+                "shell deadline/stop could not reclaim its process group: {error}"
+            )));
+        }
+        let finish = async {
+            let parts = pending.finish(self).await?;
+            #[cfg(windows)]
+            self.tree.settle(interrupted).await?;
+            Ok(parts)
+        };
+        match tokio::time::timeout(Duration::from_secs(1), finish).await {
+            Ok(result) => result.map_err(unknown),
+            Err(_) => {
+                self.stdout.abort();
+                self.stderr.abort();
+                #[cfg(windows)]
+                return Err(unknown(
+                    "shell job, status or output pipes did not settle after interruption".into(),
+                ));
+                #[cfg(not(windows))]
+                Err(Outcome::Unknown("shell process was interrupted but its status or output pipes did not close; partial external effects remain possible".into()))
+            }
+        }
+    }
+
     fn kill(&mut self) -> io::Result<()> {
         #[cfg(unix)]
         if let Some(group) = self.group {
@@ -139,7 +193,9 @@ impl Process {
                 }
             }
         }
-        #[cfg(not(unix))]
+        #[cfg(windows)]
+        self.tree.terminate()?;
+        #[cfg(not(any(unix, windows)))]
         self.child.start_kill()?;
         Ok(())
     }

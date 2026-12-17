@@ -69,7 +69,12 @@ pub(crate) use santi_provider::{Event, Item, Metadata, Provider, Request, Stream
 pub(crate) use std::sync::{Arc, Mutex};
 pub(crate) use tokio::time::{Duration, sleep};
 
+#[cfg(windows)]
+pub(crate) static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+
 pub(crate) async fn bootstrap(temp: &tempfile::TempDir) {
+    #[cfg(windows)]
+    let _permit = GATE.acquire().await.unwrap();
     santi_core::Store::bootstrap(
         temp.path().join("santi.sqlite"),
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",

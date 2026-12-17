@@ -23,6 +23,8 @@ async fn batches() {
 async fn verify(rounds: usize, calls: usize, output: usize, compacts: usize) {
     let temp = tempfile::tempdir().expect("temp");
     bootstrap(&temp).await;
+    #[cfg(windows)]
+    let _permit = GATE.acquire().await.unwrap();
     let provider = Arc::new(Budgeted {
         rounds: 10,
         maintenance: true,
