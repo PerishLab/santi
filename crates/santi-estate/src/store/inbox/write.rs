@@ -28,6 +28,22 @@ pub(in crate::store) async fn accept(
     tx: &mut Tx<'_, Sqlite>,
     acceptance: Acceptance<'_, '_>,
 ) -> Result<(), keel::adapt::Error> {
+    if acceptance
+        .draft
+        .source
+        .is_some_and(|source| source.kind == santi_model::budget::HANDOFF)
+    {
+        return Err(keel::adapt::Error::Adapt(
+            "round_handoff requires atomic completion".into(),
+        ));
+    }
+    insert(tx, acceptance).await
+}
+
+pub(in crate::store) async fn insert(
+    tx: &mut Tx<'_, Sqlite>,
+    acceptance: Acceptance<'_, '_>,
+) -> Result<(), keel::adapt::Error> {
     let draft = acceptance.draft;
     let mut writer = Writer { tx };
     let strand = crate::store::read::need(writer.tx, "Strand", "tag", draft.strand).await?;

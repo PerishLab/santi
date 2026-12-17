@@ -153,6 +153,7 @@ async fn maintenance() {
     .catalogued(sources(&temp))
     .unwrap()
     .bounded(santi_core::budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "test".into(),
         rounds: 3,

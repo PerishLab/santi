@@ -88,7 +88,7 @@ impl Fixture {
     }
 }
 
-fn command(operation: &str) -> material::Command {
+pub(super) fn command(operation: &str) -> material::Command {
     material::Command {
         reference: "perish:plumb".into(),
         operation: Some(operation.into()),
@@ -106,7 +106,7 @@ fn config(temp: &tempfile::TempDir) -> service::Config {
     }
 }
 
-fn sources(temp: &tempfile::TempDir) -> material::Sources {
+pub(super) fn sources(temp: &tempfile::TempDir) -> material::Sources {
     [(
         "perish".into(),
         material::Source {
@@ -117,7 +117,7 @@ fn sources(temp: &tempfile::TempDir) -> material::Sources {
     .into()
 }
 
-fn source(temp: &tempfile::TempDir, marker: &str) {
+pub(super) fn source(temp: &tempfile::TempDir, marker: &str) {
     let root = temp.path().join("sources/plumb");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(

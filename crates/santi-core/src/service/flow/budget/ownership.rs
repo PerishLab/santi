@@ -51,6 +51,7 @@ async fn isolates() {
         .await
         .unwrap()
         .bounded(crate::budget::Execution {
+            handoff: false,
             timeout: 60,
             profile: "research".into(),
             rounds: 8,

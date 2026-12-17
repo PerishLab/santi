@@ -58,15 +58,16 @@ impl Service {
         next: usize,
     ) -> Result<Option<Fault>, String> {
         let provider = self.recovery(turn).await?;
-        if self.budget(provider.as_ref()).is_some()
+        let Some(budget) = self.rationed(strand) else {
+            return Ok(None);
+        };
+        if !budget.handoff
+            && self.budget(provider.as_ref()).is_some()
             && (self.settlement(turn).is_some()
                 || self.pressured(strand, provider.as_ref()).await?)
         {
             return Ok(None);
         }
-        let Some(budget) = self.rationed(strand) else {
-            return Ok(None);
-        };
         if next <= budget.rounds {
             return Ok(None);
         }
@@ -91,12 +92,15 @@ impl Service {
         calls: usize,
     ) -> Result<Verdict, String> {
         let provider = self.recovery(turn).await?;
-        if self.budget(provider.as_ref()).is_some() && self.settlement(turn).is_some() {
-            return Ok(Verdict::Unbounded);
-        }
         let Some(budget) = self.rationed(strand) else {
             return Ok(Verdict::Unbounded);
         };
+        if !budget.handoff
+            && self.budget(provider.as_ref()).is_some()
+            && self.settlement(turn).is_some()
+        {
+            return Ok(Verdict::Unbounded);
+        }
         let usage = self.usage(strand).await?;
         let request = json!({
             "provider_round": round,
@@ -168,6 +172,24 @@ impl Service {
             calls: tally.calls,
             output,
         })
+    }
+
+    pub(in crate::service) async fn stalled(
+        &self,
+        strand: &str,
+        turn: &str,
+        count: u64,
+    ) -> Result<Fault, String> {
+        let budget = self.rationed(strand).ok_or("execution budget missing")?;
+        self.breached(Breach {
+            strand,
+            turn,
+            budget: &budget,
+            usage: self.usage(strand).await?,
+            reason: "consecutive_handoffs",
+            request: json!({"handoffs": count}),
+        })
+        .await
     }
 
     async fn breached(&self, breach: Breach<'_>) -> Result<Fault, String> {

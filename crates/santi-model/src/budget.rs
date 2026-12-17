@@ -94,6 +94,8 @@ pub struct Execution {
     pub timeout: u64,
     pub profile: String,
     pub rounds: usize,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub handoff: bool,
     pub calls: usize,
     pub output: usize,
     pub shell: usize,
@@ -118,6 +120,8 @@ pub struct Execution {
     )]
     pub cwd: Option<String>,
 }
+
+pub const HANDOFF: &str = "round_handoff";
 
 pub fn timeout() -> u64 {
     60

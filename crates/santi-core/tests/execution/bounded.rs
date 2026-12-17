@@ -40,6 +40,7 @@ async fn bounded(command: &str, shell: usize, timeout: u64) -> Ran {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout,
         profile: "test".to_string(),
         rounds: 3,

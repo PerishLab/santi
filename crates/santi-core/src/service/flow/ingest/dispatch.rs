@@ -187,7 +187,7 @@ impl Service {
                         turn: Box::new(started.turn.clone()),
                     }),
                 );
-                self.dispatch(strand, turn, control);
+                self.dispatch(strand, turn, control, started.handoffs);
                 drive::Outcome::Started(started.turn)
             }
             Ok(santi_estate::Opening::Running(turn)) => drive::Outcome::Running(turn),
@@ -196,7 +196,7 @@ impl Service {
         }
     }
 
-    fn dispatch(&self, strand: String, turn: String, control: Control) {
+    fn dispatch(&self, strand: String, turn: String, control: Control, handoffs: u64) {
         let background = self.clone();
         let lease = self.activity.lease(&strand, &turn);
         let task = self.context.run(|| {
@@ -204,7 +204,7 @@ impl Service {
                 let _lease = lease;
                 radicula_trace::note("turn", &turn);
                 radicula_trace::note("strand", &strand);
-                background.conduct(strand, turn, control).await;
+                background.conduct(strand, turn, control, handoffs).await;
             })
         });
         tokio::spawn(task);

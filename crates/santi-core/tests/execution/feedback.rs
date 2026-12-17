@@ -141,6 +141,7 @@ async fn barrier() {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "feedback-test".to_string(),
         rounds: 6,

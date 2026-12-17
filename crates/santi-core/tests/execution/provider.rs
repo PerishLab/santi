@@ -4,6 +4,7 @@ use super::*;
 pub(super) struct Budgeted {
     pub(super) requests: Arc<Mutex<Vec<Request>>>,
     pub(super) rounds: usize,
+    pub(super) window: Option<usize>,
     pub(super) command: Option<String>,
     pub(super) maintenance: bool,
     pub(super) compacts: usize,
@@ -18,7 +19,11 @@ impl Provider for Budgeted {
         Metadata {
             provider: Arc::from("output-provider"),
             model: "output-model".to_string(),
-            budget: None,
+            budget: self.window.map(|bytes| santi_provider::Cap {
+                bytes,
+                maintenance: bytes * 2,
+                source: "test".into(),
+            }),
         }
     }
 

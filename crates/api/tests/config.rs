@@ -56,6 +56,7 @@ fn execution() {
 [execution]
 profile = "operator_v1"
 rounds = 8
+handoff = true
 calls = 64
 output = 1048576
 shell = 32768
@@ -68,6 +69,13 @@ feedback_cwd = "strand://product"
     let budget = held.execution.budget().unwrap();
     assert_eq!(budget.profile, "operator_v1");
     assert_eq!(budget.rounds, 8);
+    assert!(budget.handoff);
+    assert_eq!(serde_json::to_value(&budget).unwrap()["handoff"], true);
+    let legacy = read("").execution.budget().unwrap();
+    assert!(!legacy.handoff);
+    let value = serde_json::to_value(&legacy).unwrap();
+    assert!(value.get("handoff").is_none());
+    assert_eq!(legacy, serde_json::from_value(value).unwrap());
     assert_eq!(budget.calls, 64);
     assert_eq!(budget.output, 1048576);
     assert_eq!(budget.shell, 32768);

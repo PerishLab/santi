@@ -4,7 +4,7 @@ use keel::Row;
 
 pub(super) enum Opened {
     Refused(super::Refusal),
-    Started(Vec<String>),
+    Started(Vec<String>, u64),
     Running(String),
     Idle,
 }

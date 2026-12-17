@@ -20,13 +20,15 @@ bytes = 32768
 [jobs]
 acknowledged_retention_seconds = 604800
 
-# One strand-lifetime execution envelope. Provider rounds are per turn; calls
-# and captured tool output accumulate until the strand yields to a new one.
+# Provider rounds, calls and captured tool output are bounded per turn.
 [execution]
 # Foreground shell deadline in seconds; long waits belong in detached Jobs.
 timeout = 60
 profile = "runtime_v1"
 rounds = 64
+# Opt in to at most three consecutive same-strand handoffs without compact
+# when only the round reserve is reached. Other pressures still need maintenance.
+handoff = false
 calls = 256
 output = 4194304
 # Each shell call keeps at most this many bytes or lines; a cut result keeps

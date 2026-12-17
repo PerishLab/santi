@@ -124,6 +124,7 @@ async fn authority() {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "caller-feedback-test".to_string(),
         rounds: 8,

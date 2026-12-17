@@ -14,8 +14,8 @@ Soul 保存个体身份、判断和学习所得，Strand 保存各自的思考�
 
 ### 持久执行与观察
 
-- Inbox 接受即结清交付，消费独立发生。活跃 Turn 收到的输入，须等当前工具结果全部入账，才可进入下一次安全的普通 provider round。请求在途时继续执行，Turn 的推理选择保持冻结，执行额度保持原值。维护、停止、普通额度用尽或输入批次放不下时，输入保留到之后合格的 round 或下一 Turn。`prepared` MessageEvent 的 `kind: input_prepared` 仅证明该输入被选入已准备请求。
-- `Service::observe`、Strand 的 `/activity` 和 `/activity/events` 共享进程内 epoch/revision 最新值。没有订阅者也保留活跃执行的最新阶段，中间更新可合并。旧执行或旧 round 的更新和清理不得覆盖新状态。重开启动新 epoch，不重放。Round 0 表示首次 provider round 前的准备，responding 表示观察到 provider 活动，invoking 表示正在处理工具调用。Activity 不含推理文本，空值不足以判断 Strand 空闲、任务完成或 Turn 失败。以确切 receipt/Turn 查证结果，以确切 Turn/round 和输入选择记录查证输入是否进入请求。
+- Inbox 接受即交付，消费独立。Turn 内在途请求继续，推理选择与额度冻结。工具结果齐备后，新输入才可进入普通 round。维护、停止、额度不足或批次超窗时留待合格 round 或下一 Turn。`prepared` MessageEvent 的 `kind: input_prepared` 仅证明选入已准备请求。`execution.handoff` 默认关闭。开启后仅轮次触及预留且工具交换及副作用已结清时，原子完成 Turn 并在原 Strand 续接，免 compact，重新准入。连续最多三次，超限停止。自然结束不续接，其他压力仍走维护。
+- `Service::observe`、Strand 的 `/activity` 与 `/activity/events` 共享进程内 epoch/revision 最新值。无订阅也保留，可合并更新。旧执行或 round 不得覆盖或清理新状态。重开换 epoch，不重放。Round 0 为首轮前准备，responding 表示已观察到 provider 活动，invoking 表示处理工具。Activity 不含推理文本，空值不能判定空闲、完成或失败。凭 receipt/Turn 查结果，凭 Turn/round 和选择记录查输入。
 - `santi query` 和 `santi job query` 是有界、只读的 Job 查询，不刷新进程状态。`santi job list` 与 `GET /api/v1/jobs` 保持原契约。原生 Keel 以 `tag` 为公开 Job ID，无 `id` 别名，查询须声明 `limit` 或 `count`。结构化查询默认 20 行，`--count` 独立统计所选范围内符合过滤条件的全部 Job。`--all-strands` 覆盖 `SANTI_STRAND_ID`，只与显式 `--strand` 冲突。
 - Incident 列表保留 active 和 resolved 记录，按首次出现时间、ID 降序分页，以末条 ID 作 `before`，新到项从首页读取。按确切 ID 检视时，投递确认后仍可读取持久化的 opened/resolved 快照。重复报告保留首条和最新摘要及计数。历史随所属 Soul 或 Strand，已清退记录不可读。
 

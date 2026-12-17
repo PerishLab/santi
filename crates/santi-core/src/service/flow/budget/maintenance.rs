@@ -82,25 +82,50 @@ impl Service {
         self.settlements.lock().unwrap().remove(turn);
     }
 
+    pub(in crate::service) async fn boundary(
+        &self,
+        strand: &str,
+        turn: &str,
+        round: usize,
+        provider: &dyn santi_provider::Provider,
+    ) -> Result<bool, String> {
+        if self.settlement(turn).is_some() {
+            return Ok(false);
+        }
+        let enabled = self.rationed(strand).is_some_and(|budget| budget.handoff);
+        if enabled && self.pressured(strand, provider).await? {
+            self.press(turn);
+            return Ok(false);
+        }
+        let handoff = self.settling(strand, turn, round).await?;
+        if !enabled && self.settlement(turn).is_none() && self.pressured(strand, provider).await? {
+            self.press(turn);
+        }
+        Ok(handoff)
+    }
+
     pub(in crate::service) async fn settling(
         &self,
         strand: &str,
         turn: &str,
         round: usize,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let Some(budget) = self.rationed(strand) else {
-            return Ok(());
+            return Ok(false);
         };
         if budget.rounds < 2 || self.settlement(turn).is_some() {
-            return Ok(());
+            return Ok(false);
         }
         let usage = self.usage(strand).await?;
-        let reason = if round > budget.rounds - (budget.rounds / 8).max(1) {
+        let due = round > budget.rounds - (budget.rounds / 8).max(1);
+        let reason = if due && !budget.handoff {
             Some("provider_rounds")
         } else if usage.calls >= budget.calls - (budget.calls / 8).max(1) {
             Some("calls")
         } else if usage.output >= budget.output - (budget.output / 8).max(1) {
             Some("output")
+        } else if due {
+            return Ok(true);
         } else {
             None
         };
@@ -118,6 +143,6 @@ impl Service {
                 },
             );
         }
-        Ok(())
+        Ok(false)
     }
 }

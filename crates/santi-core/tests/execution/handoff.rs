@@ -44,6 +44,7 @@ async fn verify(rounds: usize, calls: usize, output: usize, compacts: usize) {
     .await
     .unwrap()
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "handoff".into(),
         rounds,
@@ -191,6 +192,7 @@ async fn confines() {
     .await
     .unwrap()
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "confines".into(),
         rounds: 2,
