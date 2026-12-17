@@ -59,7 +59,7 @@ async fn recorded() {
                     raw: arguments.to_string(),
                     arguments,
                 })),
-                reported("completed"),
+                reported(Some(12)),
                 Ok(Event::Completed {
                     response: Some("resp_1".to_string()),
                 }),
@@ -70,7 +70,7 @@ async fn recorded() {
                     response: Some("resp_2".to_string()),
                 }),
                 Ok(Event::Text("all done".to_string())),
-                reported("completed"),
+                reported(Some(0)),
                 Ok(Event::Completed {
                     response: Some("resp_2".to_string()),
                 }),
@@ -87,10 +87,29 @@ async fn recorded() {
     assert_eq!(
         rounds,
         vec![
-            round("req_1", Some("completed"), 0, &["shell"]),
-            round("req_2", Some("completed"), 8, &[]),
+            round("req_1", Some(12), 0, &["shell"]),
+            round("req_2", Some(0), 8, &[]),
         ]
     );
+    let snapshot = serde_json::to_value(runtime).expect("runtime JSON");
+    for (index, written) in [12, 0].into_iter().enumerate() {
+        assert_eq!(
+            snapshot["thinking"][index]["round"]["usage"],
+            json!({"input":100,"cached":80,"cache_write":written,"output":10,"reasoning":4})
+        );
+    }
+}
+
+#[test]
+fn legacy() {
+    let record = json!({
+        "headers":{}, "text":0, "calls":[],
+        "usage":{"input":100,"cached":80,"output":10,"reasoning":4}
+    });
+    let round: thinking::Round = serde_json::from_value(record.clone()).expect("legacy round");
+    let usage = round.usage.expect("usage");
+    assert_eq!(usage.written, None);
+    assert_eq!(json!(usage), record["usage"]);
 }
 
 #[tokio::test]
@@ -114,6 +133,7 @@ async fn torn() {
     assert_eq!(span.state, thinking::State::Failed);
     assert_eq!(span.error.as_deref(), Some("stream torn"));
     let mut expected = round("req_1", None, 0, &[]);
+    expected.status = None;
     expected.model = None;
     expected.usage = None;
     assert_eq!(span.round, Some(expected));
@@ -127,31 +147,33 @@ fn received(request: &str) -> Result<Event, String> {
     })))
 }
 
-fn reported(status: &str) -> Result<Event, String> {
+fn reported(written: Option<u64>) -> Result<Event, String> {
     Ok(Event::Traced(Trace::Reported(Report {
-        status: Some(status.to_string()),
+        status: Some("completed".to_string()),
         incomplete: None,
         model: Some("gpt-5.5".to_string()),
         usage: Some(Usage {
             input: Some(100),
             cached: Some(80),
+            written,
             output: Some(10),
             reasoning: Some(4),
         }),
     })))
 }
 
-fn round(request: &str, status: Option<&str>, text: usize, calls: &[&str]) -> thinking::Round {
+fn round(request: &str, written: Option<u64>, text: usize, calls: &[&str]) -> thinking::Round {
     thinking::Round {
         code: Some(200),
         millis: Some(42),
         headers: BTreeMap::from([("x-request-id".to_string(), request.to_string())]),
-        status: status.map(str::to_string),
+        status: Some("completed".to_string()),
         incomplete: None,
         model: Some("gpt-5.5".to_string()),
         usage: Some(Usage {
             input: Some(100),
             cached: Some(80),
+            written,
             output: Some(10),
             reasoning: Some(4),
         }),

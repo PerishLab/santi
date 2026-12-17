@@ -292,6 +292,6 @@ fn api() {
     let hash = format!("{:x}", Sha256::digest(text.as_bytes()));
     assert_eq!(
         hash,
-        "0751f122086625bc2452c0f281f1e654d346c04fd67814fd784eb600b12b6ac0"
+        "fe11f72e42b615bb069fba646ded1bbed410ade413f3ab709af128ebaefe26bb"
     );
 }

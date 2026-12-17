@@ -56,6 +56,22 @@ impl Provider for Driver {
 }
 
 mod openapi {
+    #[test]
+    fn usage() {
+        let document = santi_api::openapi().expect("export openapi");
+        let root: serde_json::Value = serde_json::from_str(&document).expect("openapi json");
+        let usage = &root["components"]["schemas"]["thinking.Usage"];
+        let properties = &usage["properties"];
+        assert!(properties["cache_write"].is_object(), "{usage}");
+        assert_eq!(properties["cache_write"], properties["cached"]);
+        assert!(properties.get("written").is_none());
+        assert!(
+            !usage["required"]
+                .as_array()
+                .is_some_and(|fields| fields.iter().any(|field| field == "cache_write"))
+        );
+    }
+
     fn refs(value: &serde_json::Value, root: &serde_json::Value) {
         if let Some(reference) = value.get("$ref").and_then(|reference| reference.as_str()) {
             let pointer = reference.strip_prefix('#').expect("local ref");

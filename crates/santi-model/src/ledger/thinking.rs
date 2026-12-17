@@ -73,6 +73,12 @@ pub struct Continuation {
 pub struct Usage {
     pub input: Option<u64>,
     pub cached: Option<u64>,
+    #[serde(
+        rename = "cache_write",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub written: Option<u64>,
     pub output: Option<u64>,
     pub reasoning: Option<u64>,
 }

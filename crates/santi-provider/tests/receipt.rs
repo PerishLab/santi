@@ -9,6 +9,9 @@ use santi_provider::chat::completions::{self, Chat};
 use santi_provider::openai::{self, Openai};
 use santi_provider::{Event, Item, Provider, Receipt, Report, Request, Trace, Usage};
 
+#[path = "receipt/usage.rs"]
+mod usage;
+
 const HEADERS: &str = "x-request-id: req_1\r\nx-teamo-actual-model: gpt-5.5-real\r\nx-trace-id: trace_1\r\nset-cookie: session=secret\r\n";
 
 #[tokio::test]
@@ -18,24 +21,13 @@ async fn responses() {
         r#"{"type":"response.incomplete","response":{"id":"resp_1","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"model":"gpt-5.5","usage":{"input_tokens":120,"input_tokens_details":{"cached_tokens":100},"output_tokens":30,"output_tokens_details":{"reasoning_tokens":20}}}}"#,
         r#"{"type":"response.completed","response":{"id":"resp_1","status":"completed","model":"gpt-5.5","usage":{"input_tokens":120,"input_tokens_details":{"cached_tokens":100},"output_tokens":30,"output_tokens_details":{"reasoning_tokens":20}}}}"#,
     ]);
-    let provider = Openai::new(openai::Config {
-        outgoing: Default::default(),
-        key: "test-key".to_string(),
-        model: "gpt-5.5".to_string(),
-        url,
-        effort: None,
-        summary: None,
-        ceiling: None,
-        bytes: None,
-        maintenance: None,
-        attempts: None,
-        headers: allowed(),
-    });
+    let provider = response(url, allowed());
     let (receipts, reports) = traced(&provider).await;
     assert_eq!(receipted(receipts), vec![kept()]);
     let usage = Some(Usage {
         input: Some(120),
         cached: Some(100),
+        written: None,
         output: Some(30),
         reasoning: Some(20),
     });
@@ -64,20 +56,7 @@ async fn completions() {
         r#"{"id":"chat_1","model":"deepseek-v4-pro","choices":[{"delta":{"content":"hi"}}]}"#,
         r#"{"id":"chat_1","model":"deepseek-v4-pro","choices":[{"delta":{},"finish_reason":"length"}],"usage":{"prompt_tokens":50,"prompt_tokens_details":{"cached_tokens":40},"completion_tokens":8,"completion_tokens_details":{"reasoning_tokens":5}}}"#,
     ]);
-    let provider = Chat::new(completions::Config {
-        outgoing: Default::default(),
-        provider: "deepseek".to_string(),
-        key: "test-key".to_string(),
-        model: "deepseek-v4-pro".to_string(),
-        url,
-        thinking: None,
-        replay: Default::default(),
-        effort: None,
-        ceiling: None,
-        bytes: None,
-        maintenance: None,
-        headers: allowed(),
-    });
+    let provider = chat(url);
     let (receipts, reports) = traced(&provider).await;
     assert_eq!(receipted(receipts), vec![kept()]);
     assert_eq!(
@@ -89,6 +68,7 @@ async fn completions() {
             usage: Some(Usage {
                 input: Some(50),
                 cached: Some(40),
+                written: None,
                 output: Some(8),
                 reasoning: Some(5),
             }),
@@ -101,19 +81,7 @@ async fn unlisted() {
     let url = served(&[
         r#"{"type":"response.completed","response":{"id":"resp_1","status":"completed","model":"gpt-5.5","usage":{"input_tokens":120,"input_tokens_details":{"cached_tokens":100},"output_tokens":30,"output_tokens_details":{"reasoning_tokens":20}}}}"#,
     ]);
-    let provider = Openai::new(openai::Config {
-        outgoing: Default::default(),
-        key: "test-key".to_string(),
-        model: "gpt-5.5".to_string(),
-        url,
-        effort: None,
-        summary: None,
-        ceiling: None,
-        bytes: None,
-        maintenance: None,
-        attempts: None,
-        headers: Vec::new(),
-    });
+    let provider = response(url, Vec::new());
     let (receipts, reports) = traced(&provider).await;
     assert_eq!(receipts.len(), 1);
     assert_eq!(receipts[0].status, 200);
@@ -127,11 +95,45 @@ async fn unlisted() {
             usage: Some(Usage {
                 input: Some(120),
                 cached: Some(100),
+                written: None,
                 output: Some(30),
                 reasoning: Some(20),
             }),
         }]
     );
+}
+
+fn response(url: String, headers: Vec<String>) -> Openai {
+    Openai::new(openai::Config {
+        outgoing: Default::default(),
+        key: "test-key".to_string(),
+        model: "gpt-5.5".to_string(),
+        url,
+        effort: None,
+        summary: None,
+        ceiling: None,
+        bytes: None,
+        maintenance: None,
+        attempts: None,
+        headers,
+    })
+}
+
+fn chat(url: String) -> Chat {
+    Chat::new(completions::Config {
+        outgoing: Default::default(),
+        provider: "deepseek".to_string(),
+        key: "test-key".to_string(),
+        model: "deepseek-v4-pro".to_string(),
+        url,
+        thinking: None,
+        replay: Default::default(),
+        effort: None,
+        ceiling: None,
+        bytes: None,
+        maintenance: None,
+        headers: allowed(),
+    })
 }
 
 fn allowed() -> Vec<String> {
