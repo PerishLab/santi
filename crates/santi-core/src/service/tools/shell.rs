@@ -7,6 +7,11 @@ mod bound;
 mod definition;
 mod process;
 mod redact;
+#[cfg(all(test, windows))]
+#[path = "../../../tests/failure/tree.rs"]
+mod tree;
+#[cfg(windows)]
+mod windows;
 pub(super) use process::ran;
 
 pub(super) use bound::{Bounds, Saved};
