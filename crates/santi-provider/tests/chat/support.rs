@@ -83,14 +83,13 @@ pub(crate) async fn events(lines: Vec<&'static str>) -> Vec<Event> {
         .collect()
 }
 
-pub(crate) async fn captured(lines: Vec<&'static str>) -> Vec<Event> {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test server");
+pub(crate) async fn connected(address: std::net::SocketAddr) -> santi_provider::Streaming {
     let config = Config {
         outgoing: Default::default(),
         provider: "deepseek".to_string(),
         key: "test-key".to_string(),
         model: "deepseek-v4-pro".to_string(),
-        url: format!("http://{}", listener.local_addr().expect("local address")),
+        url: format!("http://{address}"),
         thinking: None,
         replay: Default::default(),
         effort: None,
@@ -99,14 +98,20 @@ pub(crate) async fn captured(lines: Vec<&'static str>) -> Vec<Event> {
         maintenance: None,
         headers: Vec::new(),
     };
-    let (tx, rx) = mpsc::channel();
-    let server = server(listener, tx, lines);
-
     let provider = Chat::new(config);
-    let mut stream = provider
+    provider
         .stream(request(provider.metadata().model, vec![]))
         .await
-        .expect("stream response");
+        .expect("stream response")
+}
+
+pub(crate) async fn captured(lines: Vec<&'static str>) -> Vec<Event> {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test server");
+    let (tx, rx) = mpsc::channel();
+    let address = listener.local_addr().unwrap();
+    let server = server(listener, tx, lines);
+
+    let mut stream = connected(address).await;
     let mut events = Vec::new();
     while let Some(event) = stream.next().await {
         events.push(event.expect("provider event"));

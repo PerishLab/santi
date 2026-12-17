@@ -1,11 +1,12 @@
 use async_stream::try_stream;
-use futures_util::StreamExt;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{Call, Event, Receipt, Report, Trace};
 
 use super::*;
+
+mod tail;
 
 pub(super) fn frames(
     receipt: Receipt,
@@ -14,19 +15,77 @@ pub(super) fn frames(
 ) -> impl Stream<Item = Result<Event, String>> + Send + 'static {
     try_stream! {
         yield Event::Traced(Trace::Received(receipt));
-        let mut buffer = String::new();
-        let mut pending = Vec::new();
-        let mut accumulator = Gatherer { continuation: Some(continuation), ..Default::default() };
-        let mut response: Option<String> = None;
-        while let Some(chunk) = bytes.next().await {
+        let mut decoder = Decoder::default();
+        decoder.accumulator.continuation = Some(continuation);
+        while let Some(chunk) = decoder.tail.next(&mut bytes).await {
             let chunk = chunk.map_err(|error| error.to_string())?;
             yield Event::Traced(Trace::Chunk { bytes: chunk.len() });
-            pending.extend_from_slice(&chunk);
-            decoded(&mut pending, &mut buffer)?;
-            for event in drained(&mut buffer, &mut response, &mut accumulator)? {
+            for event in decoder.drain(&chunk)? {
                 yield event;
             }
         }
+        if decoder.tail.pending() {
+            yield Event::Completed { response: decoder.response };
+        }
+    }
+}
+
+#[derive(Default)]
+struct Decoder {
+    buffer: String,
+    pending: Vec<u8>,
+    response: Option<String>,
+    accumulator: Gatherer,
+    tail: tail::Tail,
+}
+
+impl Decoder {
+    fn drain(&mut self, chunk: &[u8]) -> Result<Vec<Event>, String> {
+        let mut mapped = Vec::new();
+        for part in chunk.split_inclusive(|byte| *byte == b'\n') {
+            if !self.tail.accept(part.len()) {
+                break;
+            }
+            self.pending.extend_from_slice(part);
+            if let Err(error) = decoded(&mut self.pending, &mut self.buffer) {
+                self.tail.failed(error)?;
+                break;
+            }
+            if !self.buffer.ends_with('\n') {
+                continue;
+            }
+            let line = self.buffer.trim_end_matches(['\r', '\n']);
+            if line
+                .strip_prefix("data:")
+                .is_some_and(|data| data.trim() == "[DONE]")
+            {
+                self.tail.close();
+                break;
+            }
+            let Some(payload) = crate::sse::data(line) else {
+                self.buffer.clear();
+                continue;
+            };
+            if self.tail.pending() {
+                self.tail
+                    .finish(payload, self.response.as_deref(), &mut mapped);
+                break;
+            }
+            let mut events = framed(payload, &mut self.response, &mut self.accumulator)?;
+            mapped.push(Event::Traced(Trace::Raw {
+                kind: kind(payload),
+                mapped: named(&events),
+            }));
+            let report = reported(payload);
+            if matches!(events.last(), Some(Event::Completed { .. })) {
+                events.pop();
+                self.tail.start(report.as_ref());
+            }
+            mapped.extend(report.map(|report| Event::Traced(Trace::Reported(report))));
+            mapped.extend(events);
+            self.buffer.clear();
+        }
+        Ok(mapped)
     }
 }
 
@@ -40,27 +99,6 @@ fn decoded(pending: &mut Vec<u8>, buffer: &mut String) -> Result<(), String> {
     buffer.push_str(text);
     pending.drain(..length);
     Ok(())
-}
-
-fn drained(
-    buffer: &mut String,
-    response: &mut Option<String>,
-    accumulator: &mut Gatherer,
-) -> Result<Vec<Event>, String> {
-    let mut mapped = Vec::new();
-    for line in crate::sse::lines(buffer) {
-        let Some(payload) = crate::sse::data(&line) else {
-            continue;
-        };
-        let events = framed(payload, response, accumulator)?;
-        mapped.push(Event::Traced(Trace::Raw {
-            kind: kind(payload),
-            mapped: named(&events),
-        }));
-        mapped.extend(reported(payload).map(|report| Event::Traced(Trace::Reported(report))));
-        mapped.extend(events);
-    }
-    Ok(mapped)
 }
 
 fn framed(
@@ -103,6 +141,7 @@ fn framed(
             events.push(Event::Completed {
                 response: response.clone(),
             });
+            break;
         }
     }
     Ok(events)

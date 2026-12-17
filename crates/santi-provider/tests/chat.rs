@@ -190,3 +190,6 @@ async fn traced() {
 #[path = "chat/support.rs"]
 mod support;
 use support::*;
+
+#[path = "chat/tail.rs"]
+mod tail;
