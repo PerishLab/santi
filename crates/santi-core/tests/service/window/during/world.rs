@@ -15,6 +15,7 @@ pub(super) enum Ending {
 
 #[derive(Default)]
 pub(super) struct Rounds {
+    pub(super) capacity: AtomicUsize,
     ending: Ending,
     pub(super) requests: Mutex<Vec<(String, Option<String>, Request)>>,
     entered: [Notify; 2],
@@ -44,12 +45,16 @@ struct Script {
 #[async_trait]
 impl Provider for Script {
     fn metadata(&self) -> Metadata {
+        let bytes = match self.rounds.capacity.load(Ordering::SeqCst) {
+            0 => 200_000,
+            bytes => bytes,
+        };
         Metadata {
             provider: Arc::from(self.effective.selection.value().as_str()),
             model: self.effective.model.clone(),
             budget: Some(santi_provider::Cap {
-                bytes: 200_000,
-                maintenance: 300_000,
+                bytes,
+                maintenance: bytes + bytes / 2,
                 source: "test".into(),
             }),
         }
@@ -140,7 +145,7 @@ pub(super) struct Fixture {
     pub(super) store: Store,
     pub(super) strand: String,
     pub(super) config: service::Config,
-    _temp: tempfile::TempDir,
+    pub(super) temp: tempfile::TempDir,
 }
 pub(super) async fn open(ending: Ending) -> Fixture {
     let temp = tempfile::tempdir().unwrap();
@@ -182,6 +187,6 @@ pub(super) async fn open(ending: Ending) -> Fixture {
         store,
         strand,
         config,
-        _temp: temp,
+        temp,
     }
 }

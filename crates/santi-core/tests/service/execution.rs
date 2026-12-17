@@ -21,6 +21,9 @@ mod refusal;
 #[path = "../execution/handoff.rs"]
 mod handoff;
 
+#[path = "../execution/pause/rounds.rs"]
+mod rounds;
+
 #[path = "../execution/bounded.rs"]
 mod bounded;
 
@@ -47,6 +50,7 @@ async fn bounds() {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "test".to_string(),
         rounds: 3,
@@ -120,6 +124,7 @@ async fn normalizes() {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "test".to_string(),
         rounds: 3,
@@ -191,6 +196,7 @@ async fn rounds() {
     .await
     .expect("open service")
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "test".to_string(),
         rounds: 2,

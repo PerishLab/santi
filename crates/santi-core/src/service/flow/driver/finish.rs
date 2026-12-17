@@ -1,15 +1,40 @@
 use crate::service::Service;
 use crate::service::flow::failure::{Failure, Operation, Persistence};
-use crate::{message, stream};
+use crate::{ingest::Source, message, stream};
+
+pub(super) struct Pause {
+    pub(super) content: message::Content,
+    pub(super) source: Source,
+}
 
 pub(super) struct Finish {
     pub(super) last: Option<message::Placed>,
     pub(super) response: Option<String>,
     pub(super) settled: bool,
-    pub(super) pause: Option<message::Content>,
+    pub(super) pause: Option<Pause>,
 }
 
 impl Service {
+    pub(super) async fn handoff(
+        &self,
+        strand: &str,
+        turn: &str,
+        rounds: usize,
+        count: u64,
+    ) -> Result<Pause, Failure> {
+        let runtime = |error| Failure::runtime(Operation::Assembly, error, "");
+        if count >= 3 {
+            let fault = self.stalled(strand, turn, count).await.map_err(runtime)?;
+            return Err(Failure::execution(fault, ""));
+        }
+        let source = Source::new(crate::budget::HANDOFF)
+            .metadata(serde_json::json!({"handoffs": count + 1, "provider_rounds": rounds}));
+        let content = message::Content::text(format!(
+            "<system_message>\nkind: execution_pause\nturn: {turn}\nreason: provider_rounds\nprovider_rounds: {rounds}\nstrategy: handoff\ncompacted: false\nstate: Continue from the recorded history and tool results. No compact was performed. Do not repeat completed actions.\n</system_message>"
+        ));
+        Ok(Pause { content, source })
+    }
+
     pub(super) async fn land(&self, strand: &str, turn: &str, finish: Finish) {
         let Finish {
             last,
@@ -47,9 +72,7 @@ impl Service {
             response: response.as_deref(),
             occurred: &crate::now(),
         };
-        let completed = if let Some(content) = pause.as_ref() {
-            let source =
-                crate::ingest::Source::new("soul_memory_pause").reference(turn.to_string());
+        let completed = if let Some(Pause { content, source }) = pause.as_ref() {
             self.store
                 .handoff(
                     draft,
@@ -58,7 +81,7 @@ impl Service {
                         strand,
                         kind: message::Kind::System,
                         content,
-                        source: Some(&source),
+                        source: Some(source),
                         created: &crate::now(),
                     },
                 )

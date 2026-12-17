@@ -63,6 +63,7 @@ pub struct Receipt<'a> {
 pub struct Begun {
     pub turn: santi_model::turn::Turn,
     pub drained: Vec<message::Placed>,
+    pub handoffs: u64,
 }
 
 #[derive(Debug, Clone)]

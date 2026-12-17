@@ -43,7 +43,7 @@ pub(super) async fn open(
                 .ok_or_else(|| "running turn missing".to_string())?;
             Ok(Opening::Running(turn))
         }
-        Opened::Started(messages) => {
+        Opened::Started(messages, handoffs) => {
             let turn = store
                 .turn(&turn)
                 .await?
@@ -57,7 +57,11 @@ pub(super) async fn open(
                         .ok_or_else(|| format!("drained message {tag} missing"))?,
                 );
             }
-            Ok(Opening::Started(Begun { turn, drained }))
+            Ok(Opening::Started(Begun {
+                turn,
+                drained,
+                handoffs,
+            }))
         }
     }
 }
@@ -137,11 +141,13 @@ async fn run(
             .await?;
     }
     recovery::bind(writer.0, recovered.receipts, &draft).await?;
+    let mut handoffs = 0;
     for item in assigned {
-        writer.consume(item, &draft).await?;
+        handoffs = handoffs.max(writer.consume(item, &draft).await?);
     }
     Ok(Opened::Started(
         messages.into_iter().map(|message| message.tag).collect(),
+        handoffs,
     ))
 }
 
@@ -212,6 +218,6 @@ impl Writer<'_, '_> {
             super::super::turn::inference::record(self.0, draft.turn, effective, draft.created)
                 .await?;
         }
-        Ok(Opened::Started(vec![message.tag]))
+        Ok(Opened::Started(vec![message.tag], 0))
     }
 }

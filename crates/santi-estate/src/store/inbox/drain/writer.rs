@@ -76,7 +76,7 @@ impl Writer<'_, '_> {
         &mut self,
         item: Assigned,
         draft: &Begin<'_>,
-    ) -> Result<(), keel::adapt::Error> {
+    ) -> Result<u64, keel::adapt::Error> {
         super::super::reply::attach(self.0, &item.pending.tag, item.message.key).await?;
         let metadata = item
             .pending
@@ -85,6 +85,16 @@ impl Writer<'_, '_> {
             .map(serde_json::from_str::<Value>)
             .transpose()
             .map_err(|error| keel::adapt::Error::Adapt(error.to_string()))?;
+        let handoffs = if item.pending.slot.is_none()
+            && item.pending.origin.as_deref() == Some(santi_model::budget::HANDOFF)
+        {
+            metadata
+                .as_ref()
+                .and_then(|value| value["handoffs"].as_u64())
+                .ok_or_else(|| keel::adapt::Error::Adapt("missing handoff count".into()))?
+        } else {
+            0
+        };
         let payload = json!({
             "kind": "inbox_drain",
             "inbox": item.pending.tag,
@@ -137,6 +147,6 @@ impl Writer<'_, '_> {
         )
         .await?;
         self.0.end("StrandInbox", item.pending.key).await?;
-        Ok(())
+        Ok(handoffs)
     }
 }

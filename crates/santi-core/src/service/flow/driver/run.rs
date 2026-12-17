@@ -13,11 +13,13 @@ impl Service {
         strand: &str,
         turn: &str,
         control: &Control,
+        handoffs: u64,
     ) -> Result<Finish, Failure> {
         let mut prose = String::new();
         let mut last: Option<message::Placed> = None;
         let mut timing = timing::Turn::new(turn);
         let mut round = 0;
+        let mut previous = None;
         macro_rules! attempt {
             ($operation:expr, $expr:expr) => {
                 match $expr {
@@ -70,18 +72,10 @@ impl Service {
                 return Err(Failure::stopped(cause, &prose));
             }
             self.noticed(turn).await;
-            attempt!(
+            let handoff = attempt!(
                 Operation::Assembly,
-                self.settling(strand, turn, round).await
+                self.boundary(strand, turn, round, provider.as_ref()).await
             );
-            if self.settlement(turn).is_none()
-                && attempt!(
-                    Operation::Assembly,
-                    self.pressured(strand, provider.as_ref()).await
-                )
-            {
-                self.press(turn);
-            }
             if self.settlement(turn).is_none() {
                 let brain = attempt!(Operation::Assembly, self.store.strand(strand).await)
                     .ok_or_else(|| {
@@ -98,7 +92,18 @@ impl Service {
                         last,
                         response: None,
                         settled: false,
-                        pause: Some(pause),
+                        pause: Some(finish::Pause {
+                            content: pause,
+                            source: crate::ingest::Source::new("soul_memory_pause").reference(turn),
+                        }),
+                    });
+                }
+                if handoff {
+                    return Ok(Finish {
+                        last,
+                        response: previous,
+                        settled: false,
+                        pause: Some(self.handoff(strand, turn, round - 1, handoffs).await?),
                     });
                 }
             }
@@ -274,6 +279,7 @@ impl Service {
                     pause: None,
                 });
             }
+            previous = completed;
         };
 
         Ok(Finish {

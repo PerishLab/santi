@@ -34,6 +34,7 @@ async fn verify(work: usize, rounds: usize, calls: usize, batch: usize) {
     .await
     .unwrap()
     .bounded(budget::Execution {
+        handoff: false,
         timeout: 60,
         profile: "incomplete".into(),
         rounds,

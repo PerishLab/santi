@@ -134,6 +134,7 @@ fn runtime(root: &Path, budget: Option<usize>) -> Runtime {
         feishu: Default::default(),
         capability: None,
         execution: santi_core::budget::Execution {
+            handoff: false,
             timeout: 60,
             profile: "test".to_string(),
             rounds: 2,

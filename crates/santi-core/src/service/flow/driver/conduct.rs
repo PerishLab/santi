@@ -9,9 +9,10 @@ impl Service {
         strand: String,
         turn: String,
         control: Control,
+        handoffs: u64,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         Box::pin(async move {
-            match self.run(&strand, &turn, &control).await {
+            match self.run(&strand, &turn, &control, handoffs).await {
                 Err(failure) => self.bury(&strand, &turn, failure).await,
                 Ok(finish) if finish.settled => {}
                 Ok(finish) => match self.halted(&control) {
