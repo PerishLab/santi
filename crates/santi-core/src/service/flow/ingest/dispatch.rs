@@ -3,6 +3,7 @@ use crate::service::flow::memory::{Gate, maintain};
 use crate::service::{Service, drive, interrupt::Control};
 use std::{future::Future, pin::Pin};
 
+use super::failure::Cause;
 use super::*;
 use crate::stream;
 
@@ -55,24 +56,23 @@ impl Service {
         if self.closing() {
             return drive::Outcome::Paused;
         }
-        let strand = match self.store.strand(strand).await {
-            Ok(Some(strand)) => strand,
+        match self.store.strand(strand).await {
+            Ok(Some(strand)) => self.proceed(strand, drive).await,
             Ok(None) => {
-                return drive::Outcome::Failed(
-                    self.stumbled(strand, drive, "strand not found".to_string())
-                        .await,
-                );
+                self.stumbled(strand, drive, Cause::Strand("strand not found".into()))
+                    .await
             }
-            Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(strand, drive, error).await);
-            }
-        };
+            Err(error) => self.stumbled(strand, drive, Cause::Other(error)).await,
+        }
+    }
+
+    pub(super) async fn proceed(&self, strand: Strand, drive: Drive<'_>) -> drive::Outcome {
         if drive.operation != "operator_redrive" {
             match self.gated(&strand.id, drive.operation).await {
                 Ok(Some(error)) => return drive::Outcome::Held(error),
                 Ok(None) => {}
                 Err(error) => {
-                    return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                    return self.stumbled(&strand.id, drive, Cause::Other(error)).await;
                 }
             }
         }
@@ -82,19 +82,19 @@ impl Service {
             }
             Ok(_) => {}
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Strand(error)).await;
             }
         }
         let effective = match self.selected(&strand.id).await {
             Ok(effective) => effective,
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Strand(error)).await;
             }
         };
         let provider = match self.providers.build(&effective) {
             Ok(provider) => provider,
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Other(error)).await;
             }
         };
         match self.gate(&strand, provider.as_ref()).await {
@@ -104,13 +104,13 @@ impl Service {
                 return drive::Outcome::Paused;
             }
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Other(error)).await;
             }
         }
         let maintenance = match self.pressured(&strand.id, provider.as_ref()).await {
             Ok(maintenance) => maintenance,
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Strand(error)).await;
             }
         };
         let held = match self
@@ -119,7 +119,7 @@ impl Service {
         {
             Ok(held) => held,
             Err(error) => {
-                return drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await);
+                return self.stumbled(&strand.id, drive, Cause::Strand(error)).await;
             }
         };
         if let Some(error) = held {
@@ -192,7 +192,7 @@ impl Service {
             }
             Ok(santi_estate::Opening::Running(turn)) => drive::Outcome::Running(turn),
             Ok(santi_estate::Opening::Idle) => drive::Outcome::Idle,
-            Err(error) => drive::Outcome::Failed(self.stumbled(&strand.id, drive, error).await),
+            Err(error) => self.stumbled(&strand.id, drive, Cause::Strand(error)).await,
         }
     }
 
