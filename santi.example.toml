@@ -66,6 +66,44 @@ ttl_seconds = 120
 # root = "/absolute/path/to/native/materials"
 # format = "native"
 
+# Optional input token policy. Match the catalog provider and access names
+# plus the exact wire model. Use one named table per distinct combination.
+# These example numbers make no claim about any model's actual capacity.
+# Observe first, then choose "enforce" to apply the stages. The output reserve
+# must cover any custody tokens setting, which still limits output only.
+# The input ceiling is capacity minus output and safety, all positive.
+# Set 0 < remind < prepare < maintain. Enforce uses the transient budget
+# message to advise, then suggest query slots for a compact candidate.
+# Maintenance starts at the lower of maintain and the input ceiling.
+# No request above that ceiling can be sent, even for maintenance.
+# Here the 190000 input ceiling leaves 10000 tokens above the 180000
+# maintenance threshold for new history, maintenance tools and the budget
+# suffix. Observe the extra cost on your route and lower the thresholds
+# as needed to fit the model's actual window before enabling enforcement.
+# Byte limits remain independent. Inspect the context incident before retrying.
+#
+# GET /api/v1/strands/{strand}/budget returns optional tokens for ordinary
+# tools including pending input. Compare santi-timing input_tokens by turn
+# and round with reported usage. Cached input is already in the total.
+# With a compatible previous projection the estimate adds one token per
+# new JSON byte. For the built-in ordinary to maintenance tool switch,
+# reported_input_plus_maintenance keeps the full previous input and adds
+# all new history, the entire new tool set and the current budget suffix.
+# Removed tools give no credit. Cold starts, other tool changes, changed
+# routes, materials or history, compaction and missing or anomalous usage
+# fall back to the full JSON byte count. Keep a safety margin for error.
+# [windows.trial]
+# provider = "gateway"
+# access = "primary"
+# model = "example-model"
+# mode = "observe"
+# capacity = 206000
+# output = 12000
+# safety = 4000
+# remind = 150000
+# prepare = 170000
+# maintain = 180000
+
 [custody.responses]
 kind = "openai_responses"
 api_key = "env://OPENAI_API_KEY"

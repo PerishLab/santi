@@ -13,6 +13,7 @@ pub struct Runtime {
     pub bind: String,
     pub port: u16,
     pub inference: Declaration,
+    pub windows: BTreeMap<String, santi_core::budget::Window>,
     pub custody: BTreeMap<String, Profile>,
     pub environment: BTreeMap<String, String>,
     pub paths: Layout,

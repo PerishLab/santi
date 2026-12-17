@@ -18,20 +18,32 @@ impl Service {
             .await?;
         let cap = self.budget(provider.as_ref());
         let ceiling = cap.as_ref().map(budget::Cap::ceiling);
-        let pressure = if cap.is_some() {
-            let gauge = self.gauge(&strand.id, true).await?;
-            Some(budget::Pressure {
+        let (pressure, mut tokens) = if cap.is_some() || provider.window().is_some() {
+            let (gauge, request) = self.metered(&strand.id, true, provider.as_ref()).await?;
+            let pressure = gauge.ceiling.map(|ceiling| budget::Pressure {
                 basis: "ordinary_tools".into(),
                 pending: true,
                 active: gauge.active,
-                ceiling: gauge
-                    .ceiling
-                    .ok_or("provider budget produced no active ceiling")?,
-            })
+                ceiling,
+            });
+            (
+                pressure,
+                self.calibrate(provider.as_ref(), &strand.id, &request)
+                    .map(|r| r.tokens),
+            )
         } else {
-            None
+            (None, None)
         };
+        if let Some(t) = &mut tokens
+            && matches!(
+                t.stage,
+                budget::Stage::Prepare | budget::Stage::Maintain | budget::Stage::Refuse
+            )
+        {
+            t.archive = self.store.settled(&strand.id).await?;
+        }
         Ok(Some(budget::Snapshot {
+            tokens,
             strand: strand.id.clone(),
             request: budget::Request {
                 basis: "offered_tools".into(),

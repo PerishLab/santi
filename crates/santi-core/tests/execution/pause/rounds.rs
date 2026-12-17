@@ -239,3 +239,6 @@ async fn uncertain() {
     assert_eq!(runtime.results.len(), 1);
     assert_eq!(provider.requests.lock().unwrap().len(), 1);
 }
+
+#[path = "tokens.rs"]
+mod tokens;

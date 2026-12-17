@@ -76,6 +76,15 @@ impl Service {
                 )
                 .await?;
             timing.outputted(round, count);
+            if !settled && self.restricted(turn) && !self.replied(turn) {
+                let fault = self
+                    .incomplete(strand, turn, round)
+                    .await
+                    .map_err(|error| {
+                        Failure::runtime(Operation::Admission(Admission::Context), error, prose)
+                    })?;
+                return Err(Failure::context(fault));
+            }
             return Ok(settled);
         }
         for (call, output_limit) in calls.into_iter().zip(limits) {

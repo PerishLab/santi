@@ -98,6 +98,7 @@ impl Service {
         if !settlement.completed {
             return Ok(false);
         }
+        self.samples.lock().unwrap().remove(strand);
         if let Some(message) = draft.reply {
             self.publish(
                 strand,

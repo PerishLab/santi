@@ -55,6 +55,7 @@ pub async fn serve() -> Result<(), String> {
     .await?
     .identified(held.souls.clone())
     .await?
+    .windows(held.windows.clone())?
     .bounded(held.execution.clone())?
     .memory(held.memory)?
     .catalogued(held.materials.clone())?

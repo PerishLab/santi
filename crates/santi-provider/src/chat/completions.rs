@@ -46,6 +46,12 @@ impl Chat {
 
 #[async_trait]
 impl Provider for Chat {
+    fn projection(&self, request: &Request) -> Option<serde_json::Value> {
+        Some(body(&self.config, request.clone()))
+    }
+    fn output(&self) -> Option<u32> {
+        self.config.ceiling
+    }
     fn metadata(&self) -> Metadata {
         Metadata {
             provider: Arc::from(self.config.provider.clone()),

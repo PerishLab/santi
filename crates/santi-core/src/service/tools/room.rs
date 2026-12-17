@@ -14,7 +14,8 @@ use crate::service::Service;
 impl Service {
     pub(in crate::service) async fn crowded(&self, strand: &str) -> Result<Option<String>, String> {
         let provider = self.current(strand).await?;
-        self.room(strand, true, provider.as_ref()).await
+        let (gauge, _) = self.metered(strand, true, provider.as_ref()).await?;
+        Ok(Self::room(gauge))
     }
 
     pub(in crate::service) async fn pressured(
@@ -22,34 +23,33 @@ impl Service {
         strand: &str,
         provider: &dyn santi_provider::Provider,
     ) -> Result<bool, String> {
-        Ok(self.room(strand, false, provider).await?.is_some())
+        let (gauge, request) = self.metered(strand, false, provider).await?;
+        if Self::room(gauge).is_some() {
+            return Ok(true);
+        }
+        if provider
+            .window()
+            .is_none_or(|(_, w, _)| w.mode == crate::budget::Mode::Observe)
+        {
+            return Ok(false);
+        }
+        Ok(self
+            .calibrate(provider, strand, &request)
+            .is_some_and(|r| r.tokens.pressed()))
     }
 
-    async fn room(
-        &self,
-        strand: &str,
-        pending: bool,
-        provider: &dyn santi_provider::Provider,
-    ) -> Result<Option<String>, String> {
-        let gauge = self.metered(strand, pending, provider).await?;
-        let Some(ceiling) = gauge.ceiling else {
-            return Ok(None);
-        };
+    fn room(gauge: Gauge) -> Option<String> {
+        let ceiling = gauge.ceiling?;
         if gauge.settled > gauge.allowance {
-            return Ok(Some(overfull(gauge.settled, gauge.allowance, gauge.held)));
+            return Some(overfull(gauge.settled, gauge.allowance, gauge.held));
         }
         if gauge.held > gauge.slots {
-            return Ok(Some(crowded(gauge.held, gauge.slots, gauge.settled)));
+            return Some(crowded(gauge.held, gauge.slots, gauge.settled));
         }
         if gauge.active <= ceiling {
-            return Ok(None);
+            return None;
         }
-        Ok(Some(pressed(
-            gauge.active,
-            ceiling,
-            gauge.settled,
-            gauge.held,
-        )))
+        Some(pressed(gauge.active, ceiling, gauge.settled, gauge.held))
     }
 
     pub(in crate::service) async fn gauge(
@@ -58,15 +58,15 @@ impl Service {
         pending: bool,
     ) -> Result<Gauge, String> {
         let provider = self.current(strand).await?;
-        self.metered(strand, pending, provider.as_ref()).await
+        Ok(self.metered(strand, pending, provider.as_ref()).await?.0)
     }
 
-    async fn metered(
+    pub(in crate::service) async fn metered(
         &self,
         strand: &str,
         pending: bool,
         provider: &dyn santi_provider::Provider,
-    ) -> Result<Gauge, String> {
+    ) -> Result<(Gauge, santi_provider::Request), String> {
         let policy = self.regimen(provider);
         let spans = self.spans(strand).await?;
         let live = spans
@@ -74,18 +74,22 @@ impl Service {
             .filter(|span| !crate::service::face::compact::slots::covered(span, &spans))
             .collect::<Vec<_>>();
         let settled = live.iter().map(|span| span.bytes).sum::<i64>();
-        let estimate = self.weight(provider, strand, pending).await?;
-        Ok(Gauge {
-            estimator: estimate.estimator,
-            active: estimate.total.saturating_sub(settled),
-            ceiling: self
-                .budget(provider)
-                .map(|budget| budget.bytes.saturating_sub(policy.settled as i64)),
-            settled,
-            allowance: policy.settled as i64,
-            held: live.len(),
-            slots: policy.slots,
-        })
+        let request = self.baseline(provider, strand, pending).await?;
+        let estimate = crate::gauge::gauged(&request, provider);
+        Ok((
+            Gauge {
+                estimator: estimate.estimator,
+                active: estimate.total.saturating_sub(settled),
+                ceiling: self
+                    .budget(provider)
+                    .map(|budget| budget.bytes.saturating_sub(policy.settled as i64)),
+                settled,
+                allowance: policy.settled as i64,
+                held: live.len(),
+                slots: policy.slots,
+            },
+            request,
+        ))
     }
 }
 

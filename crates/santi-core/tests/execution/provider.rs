@@ -4,6 +4,7 @@ use super::*;
 pub(super) struct Budgeted {
     pub(super) requests: Arc<Mutex<Vec<Request>>>,
     pub(super) rounds: usize,
+    pub(super) tokens: Option<budget::Window>,
     pub(super) window: Option<usize>,
     pub(super) command: Option<String>,
     pub(super) maintenance: bool,
@@ -25,6 +26,24 @@ impl Provider for Budgeted {
                 source: "test".into(),
             }),
         }
+    }
+
+    fn window(&self) -> Option<(&str, &budget::Window, &[u8])> {
+        Some(("windows.isolated", self.tokens.as_ref()?, b"isolated"))
+    }
+
+    fn projection(&self, request: &Request) -> Option<serde_json::Value> {
+        let items = request
+            .input
+            .iter()
+            .map(|item| match item {
+                Item::Output { call, .. } if call == "call_0_0" || call == "call_1_0" => {
+                    "x".repeat(10000)
+                }
+                item => format!("{item:?}"),
+            })
+            .collect::<Vec<_>>();
+        Some(json!({"input":items}))
     }
 
     async fn stream(&self, request: Request) -> Result<Streaming, String> {

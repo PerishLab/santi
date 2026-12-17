@@ -49,6 +49,14 @@ impl<'a> Turn<'a> {
         );
     }
 
+    pub(in crate::service) fn tokens(&self, round: usize, tokens: &crate::budget::Tokens) {
+        self.log(
+            "input_tokens",
+            round,
+            &serde_json::json!(tokens).to_string(),
+        );
+    }
+
     pub(in crate::service) fn reached(&mut self, round: usize) {
         self.started = Some(Instant::now());
         self.log("http_response_started", round, &self.rounded());

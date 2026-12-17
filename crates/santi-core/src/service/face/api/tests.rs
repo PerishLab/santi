@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use santi_provider::{Metadata, Provider, Request, Streaming};
 use std::sync::Arc;
 
-struct Capped;
+struct Capped(Option<budget::Window>);
 
 #[async_trait]
 impl Provider for Capped {
@@ -17,6 +17,16 @@ impl Provider for Capped {
                 source: "test".into(),
             }),
         }
+    }
+
+    fn window(&self) -> Option<(&str, &budget::Window, &[u8])> {
+        Some(("windows.capped", self.0.as_ref()?, b"capped"))
+    }
+
+    fn projection(&self, request: &Request) -> Option<serde_json::Value> {
+        Some(
+            serde_json::json!({"input": [format!("{:?}",request.input)],"tools":request.tools,"instructions":request.instructions}),
+        )
     }
 
     async fn stream(&self, _: Request) -> Result<Streaming, String> {
@@ -40,7 +50,7 @@ async fn opened() -> (tempfile::TempDir, Service, String) {
         constitution: None,
         environment: Default::default(),
     };
-    let service = Service::open("fixture/model/execution", config, Arc::new(Capped))
+    let service = Service::open("fixture/model/execution", config, Arc::new(Capped(None)))
         .await
         .unwrap();
     let strand = service.weave().await.unwrap().strand.id;
@@ -104,4 +114,50 @@ async fn probe() {
     assert_eq!(pressure.ceiling, gauge.ceiling.unwrap());
     assert!(audit.request.estimate.input > empty.input);
     assert!(pressure.active > prior.active);
+}
+
+#[tokio::test]
+async fn precedence() {
+    let (_temp, service, strand) = opened().await;
+    for (maintain, pressed) in [(500_000, false), (100, true)] {
+        let provider = Capped(Some(budget::Window {
+            provider: "capped".into(),
+            access: "capped".into(),
+            model: "capped".into(),
+            mode: budget::Mode::Enforce,
+            capacity: 600_000,
+            output: 1000,
+            safety: 1000,
+            remind: 30,
+            prepare: 60,
+            maintain,
+        }));
+        let request = service.baseline(&provider, &strand, false).await.unwrap();
+        let reading = service.calibrate(&provider, &strand, &request).unwrap();
+        assert_eq!(reading.tokens.pressed(), pressed);
+        assert!(service.pressured(&strand, &provider).await.unwrap());
+        let estimate = crate::gauge::gauged(&request, &provider);
+        assert!(estimate.total > service.budget(&provider).unwrap().ceiling());
+        let fault = service
+            .overdrawn(
+                &provider,
+                &strand,
+                "trial",
+                (&request, &estimate, Some(&reading.tokens)),
+            )
+            .await
+            .unwrap();
+        assert!(fault.is_some());
+        let incident = service
+            .audit(&strand)
+            .await
+            .unwrap()
+            .unwrap()
+            .incident
+            .unwrap();
+        assert_eq!(
+            incident.latest.context["reason"],
+            "provider_request_exceeds_budget"
+        );
+    }
 }

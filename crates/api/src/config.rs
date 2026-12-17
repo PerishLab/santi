@@ -63,6 +63,7 @@ pub struct Config {
     pub memory: Memory,
     pub materials: santi_core::material::Sources,
     pub environment: BTreeMap<String, String>,
+    pub windows: BTreeMap<String, santi_core::budget::Window>,
     pub custody: BTreeMap<String, Profile>,
     pub souls: BTreeMap<String, soul::Identity>,
 }
@@ -225,12 +226,14 @@ fn runtime(held: Config) -> Result<Runtime, String> {
         effort: held.effort,
     };
     inference.validate()?;
+    santi_core::budget::Window::validate(&held.windows)?;
     Ok(Runtime {
         operator: held.server.operator,
         bind: held.listen.address(),
         port: held.listen.port,
         inference,
         custody: held.custody,
+        windows: held.windows,
         environment: held.environment,
         paths: Layout {
             database: held

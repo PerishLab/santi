@@ -118,6 +118,7 @@ fn runtime(root: &Path, budget: Option<usize>) -> Runtime {
     ))
     .expect("parse providers");
     Runtime {
+        windows: Default::default(),
         operator: None,
         bind: "127.0.0.1:0".to_string(),
         port: 0,

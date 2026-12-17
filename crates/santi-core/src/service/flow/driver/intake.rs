@@ -33,7 +33,7 @@ impl Service {
         let Some(intake) = self.store.intake(strand, turn, &crate::now()).await? else {
             return Ok(Vec::new());
         };
-        let input = self.assembly(strand, turn, intake.messages()).await?;
+        let (input, _) = self.assembly(strand, turn, intake.messages()).await?;
         let composition = self.composition(strand).await?;
         let tools = self.offers(strand, Some(turn)).await?;
         let request = match self.projected(provider, input, composition.text, tools) {
@@ -45,6 +45,12 @@ impl Service {
         }
         if let Some(cap) = self.budget(provider)
             && gauged(&request, provider).total > cap.bytes
+        {
+            return Ok(Vec::new());
+        }
+        if self
+            .calibrate(provider, strand, &request)
+            .is_some_and(|r| r.tokens.pressed())
         {
             return Ok(Vec::new());
         }

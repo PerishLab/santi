@@ -115,7 +115,8 @@ impl Service {
             } else {
                 Vec::new()
             };
-            let input = attempt!(Operation::Assembly, self.assembled(strand, turn).await);
+            let (input, settlement) =
+                attempt!(Operation::Assembly, self.assembled(strand, turn).await);
             let metadata = provider.metadata();
             let family = metadata.provider.to_string();
             let offered = attempt!(Operation::Assembly, self.offers(strand, Some(turn)).await);
@@ -130,12 +131,27 @@ impl Service {
             };
             let mut request = attempt!(Operation::Assembly, provider.prepare(request));
             self.suffix(provider.as_ref(), &mut request);
+            let reading = self.calibrated(
+                provider.as_ref(),
+                strand,
+                &request,
+                settlement.as_deref().map(|detail| (turn, detail)),
+            );
+            if let Some(r) = &reading {
+                self.advise(turn, &mut request, &r.tokens);
+                timing.tokens(round, &r.tokens);
+            }
             attempt!(Operation::History, provider.validate(&request));
             let estimate = gauged(&request, provider.as_ref());
             if let Some(error) = attempt!(
                 Operation::Admission(Admission::Context),
-                self.overdrawn(provider.as_ref(), strand, turn, (&request, &estimate))
-                    .await
+                self.overdrawn(
+                    provider.as_ref(),
+                    strand,
+                    turn,
+                    (&request, &estimate, reading.as_ref().map(|r| &r.tokens))
+                )
+                .await
             ) {
                 timing.failed(round, "context_budget", &error.to_string());
                 return Err(Failure::context(error));
@@ -173,6 +189,7 @@ impl Service {
             );
             self.stirred(strand, turn, turn::Motion::Requesting, None);
             let model = request.model.clone();
+            self.samples.lock().unwrap().remove(strand);
             let reached = tokio::select! {
                 cause = control.wait() => return Err(Failure::stopped(cause, &prose)),
                 reached = provider.stream(request) => reached,
@@ -197,6 +214,7 @@ impl Service {
                 }
             };
             let Output {
+                report,
                 calls,
                 completed,
                 active,
@@ -222,6 +240,7 @@ impl Service {
             .consume(stream, control)
             .await?;
 
+            self.learn(strand, reading, &report);
             if !speech.is_empty() {
                 last = Some(attempt!(
                     Operation::Persistence(Persistence::Assistant),

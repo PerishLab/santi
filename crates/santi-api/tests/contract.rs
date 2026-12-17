@@ -86,19 +86,6 @@ fn api() {
             .any(|field| field == "content" || field == "parts")
     );
     let cap = &document["components"]["schemas"]["budget.Cap"];
-    let execution = &document["components"]["schemas"]["budget.Execution"];
-    assert_eq!(execution["properties"]["handoff"]["type"], "boolean");
-    assert!(
-        !execution["required"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|field| field == "handoff")
-    );
-    let timeout = &execution["properties"]["timeout"];
-    assert_eq!(timeout["default"], 60);
-    assert_eq!(timeout["minimum"], 1);
-    assert_eq!(timeout["maximum"], 3600);
     let soul = &document["components"]["schemas"]["soul.Soul"];
     assert!(soul["properties"].get("identity").is_some());
     assert!(
@@ -301,6 +288,9 @@ fn api() {
     let hash = format!("{:x}", Sha256::digest(text.as_bytes()));
     assert_eq!(
         hash,
-        "e5f5a757d0586468985edd4e24e8211ed4effbb7d1d14e1d19a60f32d5091022"
+        "a13b362123715cf2e6aa6cca968a2d9fe650dc8727e2256bec58cb15062aabae"
     );
 }
+
+#[path = "contract/budget.rs"]
+mod budget;

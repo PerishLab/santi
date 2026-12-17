@@ -9,12 +9,24 @@ impl Service {
         strand: &str,
         pending: bool,
     ) -> Result<budget::Estimate, String> {
+        Ok(gauged(
+            &self.baseline(provider, strand, pending).await?,
+            provider,
+        ))
+    }
+
+    pub(in crate::service) async fn baseline(
+        &self,
+        provider: &dyn santi_provider::Provider,
+        strand: &str,
+        pending: bool,
+    ) -> Result<santi_provider::Request, String> {
         let mut input = crate::assemble(&self.store, strand).await?;
         if pending {
             input.extend(self.pending(strand).await?);
         }
         let instructions = self.wording(strand).await?;
-        self.measured(
+        self.projected(
             provider,
             input,
             instructions,

@@ -3,7 +3,11 @@ use santi_provider::Item;
 use crate::service::Service;
 
 impl Service {
-    pub(super) async fn assembled(&self, strand: &str, turn: &str) -> Result<Vec<Item>, String> {
+    pub(super) async fn assembled(
+        &self,
+        strand: &str,
+        turn: &str,
+    ) -> Result<(Vec<Item>, Option<String>), String> {
         self.assembly(strand, turn, &[]).await
     }
 
@@ -12,26 +16,27 @@ impl Service {
         strand: &str,
         turn: &str,
         pending: &[crate::message::Placed],
-    ) -> Result<Vec<Item>, String> {
+    ) -> Result<(Vec<Item>, Option<String>), String> {
         let mut input = crate::assemble(&self.store, strand).await?;
         input.extend(
             pending
                 .iter()
                 .filter_map(crate::assembly::timeline::projected),
         );
-        if let Some(detail) = self.settlement(turn) {
+        let settlement = self.settlement(turn);
+        if let Some(detail) = settlement.clone() {
             input.push(Item::Message {
                 role: "system".to_string(),
                 content: detail,
             });
         }
         let Some(detail) = self.crowded(strand).await? else {
-            return Ok(input);
+            return Ok((input, settlement));
         };
         input.push(Item::Message {
             role: "system".to_string(),
             content: detail,
         });
-        Ok(input)
+        Ok((input, None))
     }
 }
