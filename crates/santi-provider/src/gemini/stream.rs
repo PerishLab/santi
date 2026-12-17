@@ -40,6 +40,7 @@ impl Candidate {
         let usage = frame.get("usageMetadata").map(|u| Usage {
             input: u["promptTokenCount"].as_u64(),
             cached: u["cachedContentTokenCount"].as_u64(),
+            written: None,
             output: u["candidatesTokenCount"].as_u64(),
             reasoning: u["thoughtsTokenCount"].as_u64(),
         });

@@ -32,15 +32,26 @@ pub(crate) fn received(response: &Response, allowed: &[String], sent: Instant) -
 }
 
 pub(crate) fn counted(usage: &Value, input: &str, output: &str) -> Usage {
-    let count = |path: &[&str]| {
-        path.iter()
-            .try_fold(usage, |value, key| value.get(key))
-            .and_then(Value::as_u64)
-    };
+    let details = &usage[format!("{input}_details")];
     Usage {
-        input: count(&[input]),
-        cached: count(&[&format!("{input}_details"), "cached_tokens"]),
-        output: count(&[output]),
-        reasoning: count(&[&format!("{output}_details"), "reasoning_tokens"]),
+        input: usage[input].as_u64(),
+        cached: details["cached_tokens"].as_u64(),
+        written: written(usage, details),
+        output: usage[output].as_u64(),
+        reasoning: usage[format!("{output}_details")]["reasoning_tokens"].as_u64(),
     }
+}
+
+fn written(usage: &Value, details: &Value) -> Option<u64> {
+    let mut counts = [
+        usage.get("cache_creation_input_tokens"),
+        usage.get("cache_write_tokens"),
+        details.get("cache_write_tokens"),
+    ]
+    .into_iter()
+    .flatten();
+    let first = counts.next()?.as_u64()?;
+    counts
+        .all(|value| value.as_u64() == Some(first))
+        .then_some(first)
 }
