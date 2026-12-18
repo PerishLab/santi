@@ -71,6 +71,9 @@ impl Service {
         if next <= budget.rounds {
             return Ok(None);
         }
+        if budget.handoff && self.reason(turn).as_deref() == Some("context_budget") {
+            return self.incomplete(strand, turn, next - 1).await.map(Some);
+        }
         let usage = self.usage(strand).await?;
         self.breached(Breach {
             strand,
