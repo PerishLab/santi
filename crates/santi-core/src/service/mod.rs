@@ -102,6 +102,7 @@ struct Settlement {
     reason: String,
     detail: String,
     replies: usize,
+    through: Option<i64>,
 }
 
 #[derive(Debug, Clone)]

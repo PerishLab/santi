@@ -8,6 +8,7 @@ impl Service {
             reason: "context_budget".into(),
             detail: "<system_message>\nkind: context_maintenance\nstate: Call the `compact` tool now. Put the facts needed to continue in its `summary` argument. On success, the runtime completes this turn and schedules continuation.\n</system_message>".into(),
             replies: 0,
+            through: None,
         });
     }
 
@@ -46,6 +47,7 @@ impl Service {
                 reason: reason.into(),
                 detail,
                 replies: 0,
+                through: None,
             },
         );
         Ok(true)
@@ -66,6 +68,16 @@ impl Service {
                     .window()
                     .is_some_and(|(_, w, _)| w.mode == crate::budget::Mode::Enforce)
             })
+    }
+
+    pub(in crate::service) fn through(&self, turn: &str) -> Option<i64> {
+        self.settlements.lock().unwrap().get(turn)?.through
+    }
+
+    pub(in crate::service) fn freeze(&self, turn: &str, through: i64) {
+        if let Some(state) = self.settlements.lock().unwrap().get_mut(turn) {
+            state.through = Some(through);
+        }
     }
 
     pub(in crate::service) fn replied(&self, turn: &str) -> bool {
@@ -149,6 +161,7 @@ impl Service {
                     reason: reason.into(),
                     detail,
                     replies: 0,
+                    through: None,
                 },
             );
         }

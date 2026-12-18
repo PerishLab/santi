@@ -44,15 +44,24 @@ impl Service {
         strand: &str,
         arguments: &Value,
     ) -> Result<Value, String> {
+        self.lookup(strand, arguments, None).await
+    }
+
+    pub(super) async fn lookup(
+        &self,
+        strand: &str,
+        arguments: &Value,
+        through: Option<i64>,
+    ) -> Result<Value, String> {
         let args: Lookup = argued(arguments)?;
         match args.kind {
-            Kind::Slots => self.slots(strand).await,
+            Kind::Slots => self.slots(strand, through).await,
             Kind::Messages => self.headers(strand, args.offset).await,
             Kind::Content => self.content(strand, args).await,
         }
     }
 
-    async fn slots(&self, strand: &str) -> Result<Value, String> {
+    async fn slots(&self, strand: &str, through: Option<i64>) -> Result<Value, String> {
         let spans = self.spans(strand).await?;
         let mut slots = Vec::new();
         for compact in self.store.compacts(strand).await? {
@@ -63,7 +72,7 @@ impl Service {
             }
         }
         slots.sort_by_key(|slot| slot["from"].as_i64());
-        let default = self.store.settled(strand).await?;
+        let default = self.store.archive(strand, through).await?;
         let policy = self.policy(strand).await?;
         Ok(
             json!({"slots": slots, "capacity": policy.slots, "default": default, "read": "query kind content with an id; compact summary alone uses default, absorb uses occupied slot ids"}),

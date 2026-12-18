@@ -125,16 +125,42 @@ impl Service {
     ) -> Result<Option<Fault>, String> {
         let cap = self.budget(provider);
         let Some(budget) = cap.as_ref().filter(|c| estimate.total > c.ceiling()) else {
-            let Some(t) = tokens.filter(|t| {
-                t.pressed() && (self.settlement(turn).is_none() || t.stage == budget::Stage::Refuse)
-            }) else {
+            let Some(t) = tokens else {
+                return Ok(None);
+            };
+            let (code, text) = if t.pressed()
+                && (self.settlement(turn).is_none() || t.stage == budget::Stage::Refuse)
+            {
+                (
+                    "input_token_limit",
+                    "context paused at input token preflight",
+                )
+            } else if self.restricted(turn) {
+                let policy = self.regimen(provider);
+                let limits = santi_estate::Limits {
+                    slots: policy.slots,
+                    settled: policy.settled,
+                };
+                if let Some(end) = self
+                    .store
+                    .recoverable(strand, self.through(turn), limits)
+                    .await?
+                {
+                    self.freeze(turn, end);
+                    return Ok(None);
+                }
+                (
+                    "compact_unavailable",
+                    "context maintenance paused: no unarchived settled history or excess slot usage",
+                )
+            } else {
                 return Ok(None);
             };
             let error = self
                 .pressure(Pressure {
                     strand,
-                    code: "input_token_limit",
-                    text: "context paused at input token preflight",
+                    code,
+                    text,
                     operation: "provider_preflight",
                     provider: Some(&t.window.provider),
                     model: Some(&request.model),

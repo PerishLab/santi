@@ -6,6 +6,7 @@ mod admit;
 pub(in crate::store) mod boundary;
 mod page;
 mod plan;
+mod progress;
 mod rule;
 mod scan;
 mod scope;
@@ -206,10 +207,7 @@ impl Store {
     }
 
     pub async fn settled(&self, strand: &str) -> Result<Option<compact::Range>, String> {
-        self.core
-            .batch(async |tx| Ok(scope::load(tx, strand).await?.settled().ok()))
-            .await
-            .map_err(read::error)
+        self.archive(strand, None).await
     }
 }
 
@@ -217,7 +215,16 @@ pub(in crate::store) async fn selected(
     tx: &mut keel::Tx<'_, keel::adapt::db::Sqlite>,
     strand: &str,
     request: &compact::Exec,
-    limits: Limits,
+    (limits, through): (Limits, Option<i64>),
 ) -> Result<Result<compact::Choice, String>, keel::adapt::Error> {
-    Ok(scope::load(tx, strand).await?.select(request, limits))
+    let mut scope = scope::load(tx, strand).await?;
+    if let Some(end) = through {
+        scope.restrict(end);
+    }
+    Ok(scope.select(request, limits).and_then(|choice| {
+        if through.is_some() {
+            scope.progress(&choice.range, &request.summary, limits)?;
+        }
+        Ok(choice)
+    }))
 }
