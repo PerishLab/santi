@@ -1,6 +1,6 @@
 use super::render::{Range, condensed};
 use santi_estate::Store;
-use santi_model::{compact, strand};
+use santi_model::{budget, compact, strand};
 use std::collections::HashMap;
 
 pub(super) struct Preview<'a> {
@@ -20,12 +20,13 @@ pub(super) async fn build(
     strand: &str,
     entries: &[strand::Entry],
     preview: Option<Preview<'_>>,
-) -> Result<Vec<Overlay>, String> {
+) -> Result<(Vec<Overlay>, Vec<budget::Slot>), String> {
     let seats = entries
         .iter()
         .map(|entry| (entry.target.as_str(), entry.seq))
         .collect::<HashMap<_, _>>();
     let mut overlays = Vec::new();
+    let mut slots = Vec::new();
     for compact in store.compacts(strand).await? {
         if preview
             .as_ref()
@@ -47,6 +48,12 @@ pub(super) async fn build(
                 },
             ),
         });
+        slots.push(budget::Slot {
+            from,
+            to,
+            compact: compact.id,
+            bytes: compact.summary.len() as i64,
+        });
     }
     if let Some(preview) = preview {
         overlays.push(Overlay {
@@ -60,7 +67,7 @@ pub(super) async fn build(
             .cmp(&right.from)
             .then_with(|| left.to.cmp(&right.to))
     });
-    Ok(overlays)
+    Ok((overlays, slots))
 }
 
 fn seat(seats: &HashMap<&str, i64>, message: &str) -> Result<i64, String> {

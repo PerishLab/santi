@@ -114,25 +114,26 @@ impl Service {
             } else {
                 Vec::new()
             };
-            let (input, settlement) =
-                attempt!(Operation::Assembly, self.assembled(strand, turn).await);
-            let family = provider.metadata().provider.to_string();
-            let offered = attempt!(Operation::Assembly, self.offers(strand, Some(turn)).await);
             let composition = attempt!(Operation::Prompt, self.composition(strand).await);
+            let assembly = attempt!(
+                Operation::Assembly,
+                self.assembly(strand, turn, &[], &composition.text).await
+            );
+            let family = provider.metadata().provider.to_string();
             let mut request = attempt!(
                 Operation::Assembly,
                 self.projected(
                     (provider.as_ref(), strand),
-                    input,
+                    assembly.input,
                     composition.text.clone(),
-                    offered
+                    assembly.tools
                 )
             );
             let reading = self.calibrated(
                 provider.as_ref(),
                 strand,
                 &request,
-                settlement.as_deref().map(|detail| (turn, detail)),
+                assembly.settlement.as_deref().map(|detail| (turn, detail)),
             );
             if let Some(r) = &reading {
                 self.advise(turn, &mut request, &r.tokens);

@@ -4,22 +4,17 @@ use crate::budget;
 
 use crate::service::Service;
 
-#[derive(Clone)]
-pub(in crate::service) struct Span {
-    pub(in crate::service) from: i64,
-    pub(in crate::service) to: i64,
-    pub(in crate::service) compact: String,
-    pub(in crate::service) bytes: i64,
-}
-
-pub(in crate::service) fn covered(span: &Span, spans: &[Span]) -> bool {
+pub(in crate::service) fn covered(span: &budget::Slot, spans: &[budget::Slot]) -> bool {
     spans.iter().any(|other| {
         other.compact != span.compact && other.from <= span.from && other.to >= span.to
     })
 }
 
 impl Service {
-    pub(in crate::service) async fn spans(&self, strand: &str) -> Result<Vec<Span>, String> {
+    pub(in crate::service) async fn spans(
+        &self,
+        strand: &str,
+    ) -> Result<Vec<budget::Slot>, String> {
         let entries = self.store.entries(strand).await?;
         let seats = entries
             .iter()
@@ -32,7 +27,7 @@ impl Service {
             let (Some(from), Some(to)) = (from, to) else {
                 continue;
             };
-            spans.push(Span {
+            spans.push(budget::Slot {
                 from,
                 to,
                 compact: compact.id,
@@ -51,12 +46,7 @@ impl Service {
         let held = spans
             .iter()
             .filter(|span| !covered(span, &spans))
-            .map(|span| budget::Slot {
-                compact: span.compact.clone(),
-                bytes: span.bytes,
-                from: span.from,
-                to: span.to,
-            })
+            .cloned()
             .collect::<Vec<_>>();
         let settled = held.iter().map(|slot| slot.bytes).sum::<i64>();
         let free = (policy.slots as i64).saturating_sub(held.len() as i64);

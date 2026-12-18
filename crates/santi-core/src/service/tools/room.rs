@@ -38,7 +38,7 @@ impl Service {
             .is_some_and(|r| r.tokens.pressed()))
     }
 
-    fn room(gauge: Gauge) -> Option<String> {
+    pub(in crate::service) fn room(gauge: Gauge) -> Option<String> {
         let ceiling = gauge.ceiling?;
         if gauge.settled > gauge.allowance {
             return Some(overfull(gauge.settled, gauge.allowance, gauge.held));
@@ -67,29 +67,35 @@ impl Service {
         pending: bool,
         provider: &dyn santi_provider::Provider,
     ) -> Result<(Gauge, santi_provider::Request), String> {
-        let policy = self.regimen(provider);
         let spans = self.spans(strand).await?;
+        let request = self.baseline(provider, strand, pending).await?;
+        Ok((self.measured(provider, &spans, &request), request))
+    }
+
+    pub(in crate::service) fn measured(
+        &self,
+        provider: &dyn santi_provider::Provider,
+        spans: &[crate::budget::Slot],
+        request: &santi_provider::Request,
+    ) -> Gauge {
+        let policy = self.regimen(provider);
         let live = spans
             .iter()
-            .filter(|span| !crate::service::face::compact::slots::covered(span, &spans))
+            .filter(|span| !crate::service::face::compact::slots::covered(span, spans))
             .collect::<Vec<_>>();
         let settled = live.iter().map(|span| span.bytes).sum::<i64>();
-        let request = self.baseline(provider, strand, pending).await?;
-        let estimate = crate::gauge::gauged(&request, provider);
-        Ok((
-            Gauge {
-                estimator: estimate.estimator,
-                active: estimate.total.saturating_sub(settled),
-                ceiling: self
-                    .budget(provider)
-                    .map(|budget| budget.bytes.saturating_sub(policy.settled as i64)),
-                settled,
-                allowance: policy.settled as i64,
-                held: live.len(),
-                slots: policy.slots,
-            },
-            request,
-        ))
+        let estimate = crate::gauge::gauged(request, provider);
+        Gauge {
+            estimator: estimate.estimator,
+            active: estimate.total.saturating_sub(settled),
+            ceiling: self
+                .budget(provider)
+                .map(|budget| budget.bytes.saturating_sub(policy.settled as i64)),
+            settled,
+            allowance: policy.settled as i64,
+            held: live.len(),
+            slots: policy.slots,
+        }
     }
 }
 

@@ -26,12 +26,16 @@ impl Service {
             input.extend(self.pending(strand).await?);
         }
         let instructions = self.wording(strand).await?;
-        self.projected(
-            (provider, strand),
-            input,
-            instructions,
-            crate::service::tools::tools(),
-        )
+        self.ordinary((provider, strand), input, instructions)
+    }
+
+    pub(in crate::service) fn ordinary(
+        &self,
+        route: (&dyn santi_provider::Provider, &str),
+        input: Vec<Item>,
+        instructions: String,
+    ) -> Result<santi_provider::Request, String> {
+        self.projected(route, input, instructions, crate::service::tools::tools())
     }
 
     pub(in crate::service) async fn estimate(
@@ -84,7 +88,7 @@ impl Service {
         })
     }
 
-    pub(super) async fn pending(&self, strand: &str) -> Result<Vec<Item>, String> {
+    pub(in crate::service) async fn pending(&self, strand: &str) -> Result<Vec<Item>, String> {
         Ok(self
             .store
             .inboxes(strand)

@@ -1,5 +1,5 @@
 use santi_estate::Store;
-use santi_model::{compact, message, strand};
+use santi_model::{budget, compact, message, strand};
 use santi_provider::Item;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -19,7 +19,16 @@ struct Timeline<'a> {
     strand: &'a str,
 }
 
+pub(crate) struct History {
+    pub input: Vec<Item>,
+    pub slots: Vec<budget::Slot>,
+}
+
 pub async fn assemble(store: &Store, strand: &str) -> Result<Vec<Item>, String> {
+    Ok(history(store, strand).await?.input)
+}
+
+pub(crate) async fn history(store: &Store, strand: &str) -> Result<History, String> {
     Timeline { store, strand }.assemble(None).await
 }
 
@@ -46,14 +55,17 @@ pub async fn preview(
         },
         absorbed: &preview.report.absorbed,
     };
-    Timeline { store, strand }.assemble(Some(preview)).await
+    Ok(Timeline { store, strand }
+        .assemble(Some(preview))
+        .await?
+        .input)
 }
 
 impl Timeline<'_> {
-    async fn assemble(&self, preview: Option<overlay::Preview<'_>>) -> Result<Vec<Item>, String> {
+    async fn assemble(&self, preview: Option<overlay::Preview<'_>>) -> Result<History, String> {
         let entries = self.store.entries(self.strand).await?;
         let receipts = self.store.receptions(self.strand).await?;
-        let overlays = overlay::build(self.store, self.strand, &entries, preview).await?;
+        let (overlays, slots) = overlay::build(self.store, self.strand, &entries, preview).await?;
         let mut input = Vec::new();
         let mut calls = BTreeMap::new();
         let mut cursor = 0usize;
@@ -77,7 +89,7 @@ impl Timeline<'_> {
                 input.push(item);
             }
         }
-        Ok(input)
+        Ok(History { input, slots })
     }
 
     async fn project(
