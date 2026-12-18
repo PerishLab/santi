@@ -1,3 +1,5 @@
+mod frontier;
+
 use super::*;
 use santi_estate::{Arrival, Attempt, Invocation, Limits, Maintenance};
 
@@ -83,6 +85,15 @@ async fn maintain(
     calls: &[Invocation],
     inbox: &str,
 ) -> Result<santi_estate::Settlement, String> {
+    commit(store, calls, inbox, None).await
+}
+
+async fn commit(
+    store: &Store,
+    calls: &[Invocation],
+    inbox: &str,
+    source: Option<&santi_model::ingest::Source>,
+) -> Result<santi_estate::Settlement, String> {
     let content = message::Content::text("kind: execution_pause");
     store
         .maintain(Maintenance {
@@ -104,7 +115,7 @@ async fn maintain(
                 strand: "strand_research",
                 kind: message::Kind::System,
                 content: &content,
-                source: None,
+                source,
                 created: LATER,
             },
         })

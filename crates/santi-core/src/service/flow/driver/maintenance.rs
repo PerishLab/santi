@@ -53,7 +53,10 @@ impl Service {
             draft.round
         );
         let content = message::Content::text(&pause);
-        let source = crate::ingest::Source::new("execution_pause").reference(turn.to_string());
+        let mut source = crate::ingest::Source::new("execution_pause").reference(turn.to_string());
+        if let Some(end) = self.through(turn) {
+            source = source.metadata(serde_json::json!({"through":end}));
+        }
         let metadata = provider.metadata();
         let settlement = self
             .store

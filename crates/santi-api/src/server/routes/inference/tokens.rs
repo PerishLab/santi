@@ -1,3 +1,6 @@
+#[path = "../../../../tests/support/cold.rs"]
+mod cold;
+
 use super::*;
 use axum::{Router, routing::post};
 use santi_core::{
@@ -9,20 +12,43 @@ use santi_core::{
 use serde_json::{Value, json};
 use std::{sync::Mutex, time::Duration};
 
-fn reply(step: usize, bytes: usize, compact: bool, reply: usize) -> String {
+#[derive(Clone, Copy)]
+enum Script {
+    Tools(usize),
+    Cold,
+    Split,
+}
+
+impl Script {
+    fn arguments(self, step: usize) -> Value {
+        match self {
+            Script::Split if step == 0 => {
+                json!({"summary":"earlier","first":"msg_seed_0","last":"msg_seed_0"})
+            }
+            Script::Tools(_) => {
+                json!({"summary":"Both commands finished. Continue without repeating them."})
+            }
+            _ => json!({"summary":"Keep working on the pending input."}),
+        }
+    }
+}
+
+fn reply(step: usize, bytes: usize, compact: bool, script: Script) -> String {
+    let reply = match script {
+        Script::Tools(size) => size,
+        _ => 0,
+    };
+    let compact = compact && (reply == 0 || step != 2);
     let mut frames =
         vec![json!({"type":"response.created","response":{"id":format!("response_{step}")}})];
-    if step < 2 || compact {
+    if (matches!(script, Script::Tools(_)) && step < 2) || compact {
         let command = if cfg!(windows) {
             "Write-Output ('0' * 5999 + '1')"
         } else {
             "printf '%06000d' 1"
         };
         let (name, args) = if compact {
-            (
-                "compact",
-                json!({"summary":"Both commands finished. Continue without repeating them."}),
-            )
+            ("compact", script.arguments(step))
         } else {
             ("shell", json!({"command":command}))
         };
@@ -30,7 +56,7 @@ fn reply(step: usize, bytes: usize, compact: bool, reply: usize) -> String {
             "type":"function_call","call_id":format!("call_{step}"),"name":name,"arguments":args.to_string()
         }}));
     } else {
-        frames.push(json!({"type":"response.output_text.delta","delta":"x".repeat(reply)}));
+        frames.push(json!({"type":"response.output_text.delta","delta":"x".repeat(reply.max(1))}));
     }
     let usage = json!({"input_tokens":bytes/3,"input_tokens_details":{"cached_tokens":1000}});
     frames.push(json!({"type":"response.completed","response":{
@@ -42,7 +68,7 @@ fn reply(step: usize, bytes: usize, compact: bool, reply: usize) -> String {
         .collect()
 }
 
-fn provider(requests: Arc<Mutex<Vec<Value>>>, reply: usize) -> Router {
+fn provider(requests: Arc<Mutex<Vec<Value>>>, script: Script) -> Router {
     Router::new().route(
         "/v1/responses",
         post(move |body: String| async move {
@@ -53,12 +79,7 @@ fn provider(requests: Arc<Mutex<Vec<Value>>>, reply: usize) -> Router {
                 .unwrap()
                 .iter()
                 .any(|t| t["name"] == "compact");
-            let frames = self::reply(
-                requests.len(),
-                body.len(),
-                compact && (reply == 0 || requests.len() != 2),
-                reply.max(1),
-            );
+            let frames = reply(requests.len(), body.len(), compact, script);
             requests.push(wire);
             ([("content-type", "text/event-stream")], frames)
         }),
@@ -69,7 +90,7 @@ async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let endpoint = format!("http://{}/v1", listener.local_addr().unwrap());
     let requests = Arc::new(Mutex::new(Vec::new()));
-    let router = provider(requests.clone(), reply);
+    let router = provider(requests.clone(), Script::Tools(reply));
     let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let (_root, service) = isolated(
         Declaration {
@@ -77,6 +98,8 @@ async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) 
             ..Default::default()
         },
         &endpoint,
+        500000,
+        750000,
     )
     .await;
     let window = Window {

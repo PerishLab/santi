@@ -34,14 +34,19 @@ async fn configured(
     endpoint: &str,
     windows: std::collections::BTreeMap<String, santi_core::budget::Window>,
 ) -> (tempfile::TempDir, axum::Router) {
-    let (root, service) = isolated(declaration, endpoint).await;
+    let (root, service) = isolated(declaration, endpoint, 500000, 750000).await;
     (
         root,
         super::super::router(service.windows(windows).unwrap()),
     )
 }
 
-async fn isolated(declaration: Declaration, endpoint: &str) -> (tempfile::TempDir, Service) {
+async fn isolated(
+    declaration: Declaration,
+    endpoint: &str,
+    bytes: usize,
+    maintenance: usize,
+) -> (tempfile::TempDir, Service) {
     let root = tempfile::tempdir().unwrap();
     let database = root.path().join("db");
     let store = santi_core::Store::bootstrap(
@@ -62,7 +67,7 @@ async fn isolated(declaration: Declaration, endpoint: &str) -> (tempfile::TempDi
     )
     .await;
     let custody = toml::from_str(&format!(
-        "[operator]\nkind='openai_responses'\napi_key='fixture'\nbytes=500000\nbase_url='{endpoint}'"
+        "[operator]\nkind='openai_responses'\napi_key='fixture'\nbytes={bytes}\nmaintenance_bytes={maintenance}\nbase_url='{endpoint}'"
     ))
     .unwrap();
     let service = Service::provided(

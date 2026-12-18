@@ -41,6 +41,12 @@ impl Store {
                 let mut calls = Vec::with_capacity(draft.calls.len());
                 let mut replies = Vec::with_capacity(draft.calls.len());
                 let mut compacted = false;
+                let through = draft
+                    .inbox
+                    .source
+                    .filter(|s| s.kind == "execution_pause")
+                    .and_then(|s| s.metadata.as_ref())
+                    .and_then(|data| data["through"].as_i64());
                 for invocation in draft.calls {
                     if invocation.call.turn != draft.completion.turn {
                         return Err(Error::Adapt("maintenance call differs from turn".into()));
@@ -60,7 +66,9 @@ impl Store {
                         &arguments,
                     )
                     .await?;
-                    let result = applied(tx, draft.inbox.strand, invocation, draft.limits).await?;
+                    let result =
+                        applied(tx, draft.inbox.strand, invocation, (draft.limits, through))
+                            .await?;
                     compacted |= invocation.call.tool == "compact" && result.is_ok();
                     let reply = replied(tx, invocation, result).await?;
                     calls.push(invocation.call.clone());
@@ -87,7 +95,7 @@ async fn applied(
     tx: &mut Tx<'_, Sqlite>,
     strand: &str,
     invocation: &Invocation,
-    limits: Limits,
+    policy: (Limits, Option<i64>),
 ) -> Result<Result<serde_json::Value, String>, Error> {
     let request = match &invocation.attempt {
         Attempt::Compact(request) => {
@@ -113,7 +121,7 @@ async fn applied(
             "maintenance compact accepts summary, range and absorb".into()
         ));
     }
-    let bounds = crate::store::timeline::compact::selected(tx, strand, request, limits).await?;
+    let bounds = crate::store::timeline::compact::selected(tx, strand, request, policy).await?;
     let choice = match bounds {
         Ok(choice) => choice,
         Err(error) => return Ok(Err(error)),

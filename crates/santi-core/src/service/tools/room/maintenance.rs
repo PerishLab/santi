@@ -24,7 +24,10 @@ impl Service {
                     Ok(request) => Attempt::Compact(Box::new(request)),
                     Err(error) => Attempt::Rejected(error),
                 },
-                "query" => match self.queried(address.strand, &call.arguments).await {
+                "query" => match self
+                    .lookup(address.strand, &call.arguments, self.through(address.turn))
+                    .await
+                {
                     Ok(value) => Attempt::Query(value),
                     Err(error) => Attempt::Rejected(error),
                 },

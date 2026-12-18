@@ -126,18 +126,29 @@ fn number(row: &keel::Row, field: &str) -> Result<i64, Error> {
 impl Scope {
     pub(super) fn settled(&self) -> Result<compact::Range, String> {
         let floor = self.spans.iter().map(|span| span.to).max().unwrap_or(0);
-        let latest = self
-            .boundaries
-            .iter()
-            .rfind(|entry| entry.message)
-            .map(|entry| entry.sequence);
+        let latest = self.latest();
         let candidates = self
             .boundaries
             .iter()
             .filter(|entry| entry.fixed && entry.sequence > floor && Some(entry.sequence) != latest)
             .map(|entry| entry.sequence)
             .collect::<Vec<_>>();
-        let range = match latest {
+        self.available(&candidates)
+            .map(|(from, to)| self.range(from, to))
+            .ok_or_else(|| format!(
+                "[compact.settled] compact has no settled range to collapse: no eligible boundary lies after sequence {floor} outside the live exchange and at whole recorded tool-exchange boundaries, and the most recent message is always kept out of a default range; name first/last or absorb occupied slots to choose a range yourself"
+            ))
+    }
+
+    pub(super) fn latest(&self) -> Option<i64> {
+        self.boundaries
+            .iter()
+            .rfind(|entry| entry.message)
+            .map(|entry| entry.sequence)
+    }
+
+    pub(super) fn available(&self, candidates: &[i64]) -> Option<(i64, i64)> {
+        match self.latest() {
             Some(latest) => {
                 let before = candidates
                     .iter()
@@ -151,13 +162,8 @@ impl Scope {
                     .collect::<Vec<_>>();
                 self.window(&before).or_else(|| self.window(&after))
             }
-            None => self.window(&candidates),
-        };
-        range
-            .map(|(from, to)| self.range(from, to))
-            .ok_or_else(|| format!(
-                "[compact.settled] compact has no settled range to collapse: no eligible boundary lies after sequence {floor} outside the live exchange and at whole recorded tool-exchange boundaries, and the most recent message is always kept out of a default range; name first/last or absorb occupied slots to choose a range yourself"
-            ))
+            None => self.window(candidates),
+        }
     }
 
     pub(super) fn window(&self, candidates: &[i64]) -> Option<(i64, i64)> {
