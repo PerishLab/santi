@@ -75,7 +75,7 @@ ttl_seconds = 120
 # Set 0 < remind < prepare < maintain. Enforce uses the transient budget
 # message to advise, then suggest query slots for a compact candidate.
 # Maintenance starts at the lower of maintain and the input ceiling.
-# No request above that ceiling can be sent, even for maintenance.
+# Enforce refuses estimates above that ceiling, even for maintenance.
 # Here the 190000 input ceiling leaves 10000 tokens above the 180000
 # maintenance threshold for new history, maintenance tools and the budget
 # suffix. Observe the extra cost on your route and lower the thresholds
@@ -89,9 +89,21 @@ ttl_seconds = 120
 # new JSON byte. For the built-in ordinary to maintenance tool switch,
 # reported_input_plus_maintenance keeps the full previous input and adds
 # all new history, the entire new tool set and the current budget suffix.
-# Removed tools give no credit. Cold starts, other tool changes, changed
-# routes, materials or history, compaction and missing or anomalous usage
-# fall back to the full JSON byte count. Keep a safety margin for error.
+# Removed tools give no credit. If the previous input exceeded its JSON
+# bytes, basis reported_input_exceeds_bytes keeps that report (previous)
+# plus the same new bytes (delta), even across a usage jump. A report above
+# capacity takes precedence as reported_input_exceeds_capacity and forces
+# refuse on a compatible projection. Observe only records the decision.
+# Check the round's input and cache counts against the projected bytes
+# and review the route and reserves before retrying. Compact settled history
+# to reduce input. Provider reports alone establish neither billing nor
+# physical context usage. New bytes may also cost more than estimated.
+#
+# Only the latest response on this Strand in this process can calibrate.
+# Cold starts, other tool changes, changed routes, materials or history,
+# compaction, missing or incomplete reports, model or cache mismatches,
+# implausibly low counts and other jumps use the full JSON byte count.
+# Keep a safety margin for error.
 # [windows.trial]
 # provider = "gateway"
 # access = "primary"
