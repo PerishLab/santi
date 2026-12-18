@@ -36,7 +36,7 @@ impl Service {
         let (input, _) = self.assembly(strand, turn, intake.messages()).await?;
         let composition = self.composition(strand).await?;
         let tools = self.offers(strand, Some(turn)).await?;
-        let request = match self.projected(provider, input, composition.text, tools) {
+        let request = match self.projected((provider, strand), input, composition.text, tools) {
             Ok(request) => request,
             Err(_) => return Ok(Vec::new()),
         };

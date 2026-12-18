@@ -27,7 +27,7 @@ impl Service {
         }
         let instructions = self.wording(strand).await?;
         self.projected(
-            provider,
+            (provider, strand),
             input,
             instructions,
             crate::service::tools::tools(),
@@ -51,41 +51,31 @@ impl Service {
     ) -> Result<budget::Estimate, String> {
         let mut input = crate::assemble(&self.store, strand).await?;
         input.extend(self.pending(strand).await?);
-        self.measured(provider, input, instructions, self.offered(strand).await?)
-    }
-
-    pub(in crate::service) fn measured(
-        &self,
-        provider: &dyn santi_provider::Provider,
-        input: Vec<Item>,
-        instructions: String,
-        tools: Vec<santi_provider::Tool>,
-    ) -> Result<budget::Estimate, String> {
-        let request = self.projected(provider, input, instructions, tools)?;
+        let tools = self.offered(strand).await?;
+        let request = self.projected((provider, strand), input, instructions, tools)?;
         Ok(gauged(&request, provider))
     }
 
     pub(in crate::service) fn projected(
         &self,
-        provider: &dyn santi_provider::Provider,
+        (provider, strand): (&dyn santi_provider::Provider, &str),
         input: Vec<Item>,
         instructions: String,
         tools: Vec<santi_provider::Tool>,
     ) -> Result<santi_provider::Request, String> {
-        let mut request = self.prepare(provider, input, instructions, tools)?;
+        let mut request = Self::prepare((provider, strand), input, instructions, tools)?;
         self.suffix(provider, &mut request);
         Ok(request)
     }
 
     pub(in crate::service) fn prepare(
-        &self,
-        provider: &dyn santi_provider::Provider,
+        (provider, strand): (&dyn santi_provider::Provider, &str),
         input: Vec<Item>,
         instructions: String,
         tools: Vec<santi_provider::Tool>,
     ) -> Result<santi_provider::Request, String> {
         provider.prepare(santi_provider::Request {
-            strand: None,
+            strand: Some(strand.into()),
             model: provider.metadata().model,
             instructions: Some(instructions),
             input,

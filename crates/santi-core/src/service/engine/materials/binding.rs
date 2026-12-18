@@ -148,7 +148,7 @@ impl Service {
                 .sort_by(|a, b| a.material.reference.cmp(&b.material.reference));
             let composed = Composition::new(self.prompt(&strand).await?.text, selection)?;
             let provider = self.current(&strand.id).await?;
-            self.fixed(provider.as_ref(), &composed.text)?;
+            self.fixed(provider.as_ref(), &strand.id, &composed.text)?;
         }
         Ok(())
     }
@@ -157,7 +157,12 @@ impl Service {
         self.estimate(provider.as_ref(), owner).await
     }
 
-    fn fixed(&self, provider: &dyn santi_provider::Provider, text: &str) -> Result<(), String> {
+    fn fixed(
+        &self,
+        provider: &dyn santi_provider::Provider,
+        strand: &str,
+        text: &str,
+    ) -> Result<(), String> {
         let Some(cap) = self.budget(provider) else {
             return Ok(());
         };
@@ -165,7 +170,7 @@ impl Service {
             (crate::service::tools::tools(), cap.bytes),
             (crate::service::tools::maintenance(), cap.ceiling()),
         ] {
-            let request = self.projected(provider, Vec::new(), text.into(), tools)?;
+            let request = self.projected((provider, strand), Vec::new(), text.into(), tools)?;
             let estimate = crate::gauge::gauged(&request, provider);
             if estimate.total > ceiling {
                 return Err(format!(

@@ -25,9 +25,12 @@ pub fn openapi() -> Result<String, String> {
 
 pub async fn serve() -> Result<(), String> {
     let held = crate::runtime::held();
-    let resolver = std::sync::Arc::new(provider::Catalog {
-        custody: &held.custody,
-    });
+    let resolver = std::sync::Arc::new(
+        provider::Catalog {
+            custody: &held.custody,
+        }
+        .cached(crate::runtime::caches().clone()),
+    );
     let bind = held.bind.clone();
     let paths = held.paths.clone();
     if let Some(parent) = paths.database.parent() {

@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::config::{Layout, Profile};
+use crate::provider::Caches;
 use santi_core::inference::Declaration;
 use santi_core::soul;
 
@@ -43,17 +44,29 @@ pub struct Feishu {
     pub allow: Option<String>,
 }
 
-static HELD: OnceLock<Runtime> = OnceLock::new();
+static HELD: OnceLock<(Runtime, Caches)> = OnceLock::new();
 
 pub fn hold(runtime: Runtime) {
-    let _ = HELD.set(runtime);
+    configured(runtime, Caches::default());
+}
+
+pub fn configured(runtime: Runtime, caches: Caches) {
+    let _ = HELD.set((runtime, caches));
 }
 
 pub fn operator() -> Option<&'static std::path::Path> {
-    HELD.get()?.operator.as_deref()
+    HELD.get()?.0.operator.as_deref()
 }
 
 pub fn held() -> &'static Runtime {
+    &boot().0
+}
+
+pub(crate) fn caches() -> &'static Caches {
+    &boot().1
+}
+
+fn boot() -> &'static (Runtime, Caches) {
     HELD.get()
         .expect("the runtime is resolved once at boot, before any use")
 }

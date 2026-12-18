@@ -4,7 +4,8 @@ use crate::{Item, Request, Tool};
 
 use super::*;
 
-pub(super) fn body(config: &Config, request: Request) -> Value {
+pub(super) fn body(provider: &Openai, request: Request) -> Value {
+    let config = &provider.config;
     let mut body = Map::from_iter([
         ("model".to_string(), json!(request.model)),
         ("input".to_string(), input(&request)),
@@ -18,6 +19,9 @@ pub(super) fn body(config: &Config, request: Request) -> Value {
         ),
     ]);
 
+    if let Some(key) = provider.key(&request) {
+        body.insert("prompt_cache_key".into(), Value::String(key));
+    }
     if let Some(instructions) = request
         .instructions
         .filter(|instructions| !instructions.trim().is_empty())

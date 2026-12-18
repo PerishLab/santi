@@ -34,7 +34,8 @@ async fn configured(
     endpoint: &str,
     windows: std::collections::BTreeMap<String, santi_core::budget::Window>,
 ) -> (tempfile::TempDir, axum::Router) {
-    let (root, service) = isolated(declaration, endpoint, 500000, 750000).await;
+    let (root, service) =
+        isolated(declaration, endpoint, (500000, 750000), Default::default()).await;
     (
         root,
         super::super::router(service.windows(windows).unwrap()),
@@ -44,8 +45,8 @@ async fn configured(
 async fn isolated(
     declaration: Declaration,
     endpoint: &str,
-    bytes: usize,
-    maintenance: usize,
+    (bytes, maintenance): (usize, usize),
+    caches: crate::provider::Caches,
 ) -> (tempfile::TempDir, Service) {
     let root = tempfile::tempdir().unwrap();
     let database = root.path().join("db");
@@ -79,9 +80,12 @@ async fn isolated(
             constitution: None,
             environment: Default::default(),
         },
-        Arc::new(crate::provider::Catalog {
-            custody: Box::leak(Box::new(custody)),
-        }),
+        Arc::new(
+            crate::provider::Catalog {
+                custody: Box::leak(Box::new(custody)),
+            }
+            .cached(caches),
+        ),
         declaration,
         Arc::new(Idle),
     )

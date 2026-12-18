@@ -63,6 +63,7 @@ pub struct Config {
     pub memory: Memory,
     pub materials: santi_core::material::Sources,
     pub environment: BTreeMap<String, String>,
+    pub caches: BTreeMap<String, santi_api::provider::Cache>,
     pub windows: BTreeMap<String, santi_core::budget::Window>,
     pub custody: BTreeMap<String, Profile>,
     pub souls: BTreeMap<String, soul::Identity>,
@@ -207,8 +208,9 @@ pub fn boot(config: Option<&str>, over: ConfigPartial) -> Result<(), String> {
     }
     let file = path(config);
     let file = file.is_file().then_some(file.as_path());
-    let held = resolved(file, over).map_err(|error| error.to_string())?;
-    runtime::hold(runtime(held)?);
+    let mut held = resolved(file, over).map_err(|error| error.to_string())?;
+    let caches = santi_api::provider::Caches::new(std::mem::take(&mut held.caches))?;
+    runtime::configured(runtime(held)?, caches);
     Ok(())
 }
 

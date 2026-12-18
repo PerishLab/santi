@@ -104,6 +104,19 @@ ttl_seconds = 120
 # prepare = 170000
 # maintain = 180000
 
+# Optional Responses prompt_cache_key. Each table enables one exact catalog
+# provider, access and wire model. No windows table is required. Other models
+# and protocols omit the key, as do requests without a Strand.
+# A service instance uses one anonymous key per route and Strand across turns,
+# tools, maintenance and retries. Restarting changes keys. This is a routing
+# hint only, with no upstream cache guarantee. For matching requests, both
+# the byte budget and token projection include the full JSON request body.
+# Remove the table and restart to disable. No policy is enabled by default.
+# [caches.trial]
+# provider = "gateway"
+# access = "primary"
+# model = "example-model"
+
 [custody.responses]
 kind = "openai_responses"
 api_key = "env://OPENAI_API_KEY"
