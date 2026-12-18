@@ -63,6 +63,7 @@ async fn omitted() {
     })
     .await;
 
+    assert!(body.get("prompt_cache_key").is_none());
     assert!(body.get("reasoning").is_none());
     assert!(body.get("max_output_tokens").is_none());
     assert_eq!(body["store"], false);

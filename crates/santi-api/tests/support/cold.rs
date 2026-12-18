@@ -22,8 +22,8 @@ async fn trial(
             ..Default::default()
         },
         &endpoint,
-        1_200_000,
-        1_500_000,
+        (1_200_000, 1_500_000),
+        Default::default(),
     )
     .await;
     let window = Window {

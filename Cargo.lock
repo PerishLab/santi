@@ -2582,11 +2582,13 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-util",
+ "hex",
  "radicula-template",
  "reqwest",
  "santi-model",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
  "uuid",
 ]

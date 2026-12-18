@@ -1,7 +1,6 @@
 use crate::gauge::gauged;
 use crate::service::flow::failure::{Admission, Failure, Metadata, Operation, Persistence, Stage};
 use crate::service::{Service, address::Address, interrupt::Control, notice::Observation, timing};
-use santi_provider::Request;
 
 use super::*;
 use super::{finish::Finish, invoke::Invocation};
@@ -117,20 +116,18 @@ impl Service {
             };
             let (input, settlement) =
                 attempt!(Operation::Assembly, self.assembled(strand, turn).await);
-            let metadata = provider.metadata();
-            let family = metadata.provider.to_string();
+            let family = provider.metadata().provider.to_string();
             let offered = attempt!(Operation::Assembly, self.offers(strand, Some(turn)).await);
             let composition = attempt!(Operation::Prompt, self.composition(strand).await);
-            let request = Request {
-                strand: Some(strand.to_string()),
-                model: metadata.model,
-                instructions: Some(composition.text.clone()),
-                input,
-                tools: Some(offered),
-                previous: None,
-            };
-            let mut request = attempt!(Operation::Assembly, provider.prepare(request));
-            self.suffix(provider.as_ref(), &mut request);
+            let mut request = attempt!(
+                Operation::Assembly,
+                self.projected(
+                    (provider.as_ref(), strand),
+                    input,
+                    composition.text.clone(),
+                    offered
+                )
+            );
             let reading = self.calibrated(
                 provider.as_ref(),
                 strand,

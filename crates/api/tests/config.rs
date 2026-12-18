@@ -1,5 +1,8 @@
 use std::io::Write as _;
 
+#[path = "config/cache.rs"]
+mod cache;
+
 #[path = "config/execution.rs"]
 mod execution;
 

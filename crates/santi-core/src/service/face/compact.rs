@@ -160,7 +160,7 @@ impl Service {
         .await?;
         let instructions = self.wording(strand).await?;
         let tools = self.offered(strand).await?;
-        let mut request = self.prepare(provider, input, instructions, tools)?;
+        let mut request = Self::prepare((provider, strand), input, instructions, tools)?;
         provider.validate(&request)?;
         self.suffix(provider, &mut request);
         Ok(crate::gauge::gauged(&request, provider))

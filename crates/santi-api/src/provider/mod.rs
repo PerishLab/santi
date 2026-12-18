@@ -6,7 +6,9 @@ use santi_provider::{Provider, chat::completions, openai};
 
 use crate::config::{Completions, Profile, Resolved, Responses};
 
+mod cache;
 mod estate;
+pub use cache::{Cache, Caches};
 
 pub struct Catalog<'a> {
     pub custody: &'a BTreeMap<String, Profile>,
@@ -43,7 +45,7 @@ impl Catalog<'_> {
 
 pub fn build(config: Resolved) -> Result<Arc<dyn Provider>, String> {
     match config {
-        Resolved::Responses(config) => responses(config),
+        Resolved::Responses(config) => Ok(Arc::new(responses(config)?)),
         Resolved::Completions(config) => completions(config),
         Resolved::Gemini(config) => Ok(Arc::new(santi_provider::gemini::Gemini::new(
             santi_provider::gemini::Config {
@@ -62,8 +64,8 @@ pub fn build(config: Resolved) -> Result<Arc<dyn Provider>, String> {
     }
 }
 
-fn responses(config: Responses) -> Result<Arc<dyn Provider>, String> {
-    Ok(Arc::new(openai::Openai::new(openai::Config {
+fn responses(config: Responses) -> Result<openai::Openai, String> {
+    Ok(openai::Openai::new(openai::Config {
         outgoing: crate::config::headers::compile(&config.outgoing)?,
         key: config.key,
         model: config.model,
@@ -75,7 +77,7 @@ fn responses(config: Responses) -> Result<Arc<dyn Provider>, String> {
         maintenance: Some(config.maintenance),
         attempts: config.attempts,
         headers: config.headers,
-    })))
+    }))
 }
 
 fn completions(config: Completions) -> Result<Arc<dyn Provider>, String> {

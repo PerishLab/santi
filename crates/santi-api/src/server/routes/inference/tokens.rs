@@ -87,6 +87,15 @@ fn provider(requests: Arc<Mutex<Vec<Value>>>, script: Script) -> Router {
 }
 
 async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) {
+    exercise(mode, capacity, reply, Default::default()).await
+}
+
+async fn exercise(
+    mode: Mode,
+    capacity: u64,
+    reply: usize,
+    caches: crate::provider::Caches,
+) -> (Snapshot, Vec<Value>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let endpoint = format!("http://{}/v1", listener.local_addr().unwrap());
     let requests = Arc::new(Mutex::new(Vec::new()));
@@ -98,8 +107,8 @@ async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) 
             ..Default::default()
         },
         &endpoint,
-        500000,
-        750000,
+        (500000, 750000),
+        caches,
     )
     .await;
     let window = Window {
@@ -132,6 +141,13 @@ async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) 
         })
         .unwrap();
     let strand = service.weave().await.unwrap().strand.id;
+    let audit = service.audit(&strand).await.unwrap().unwrap();
+    if audit.request.estimate.estimator == "openai_responses_json_bytes_v1" {
+        assert_eq!(
+            audit.request.estimate.total as u64,
+            audit.tokens.unwrap().bytes
+        );
+    }
     let mut events = service.listen().await;
     service
         .send(
@@ -166,6 +182,10 @@ async fn run(mode: Mode, capacity: u64, reply: usize) -> (Snapshot, Vec<Value>) 
 async fn maintenance() {
     let (runtime, sent) = run(Mode::Enforce, 22000, 0).await;
     assert_eq!(sent.len(), 4, "{:?}", runtime.errors);
+    assert!(
+        sent.iter()
+            .all(|wire| wire.get("prompt_cache_key").is_none())
+    );
     assert!(serde_json::to_vec(&sent[2]).unwrap().len() > 19000);
     assert_eq!(runtime.turns.len(), 2);
     assert!(runtime.turns.iter().all(|t| t.status == Status::Completed));
@@ -261,4 +281,36 @@ async fn overflow() {
         .context["details"]["tokens"];
     assert_eq!(evidence["basis"], "reported_input_plus_maintenance");
     assert_eq!(evidence["stage"], "refuse");
+}
+
+#[tokio::test]
+async fn cached() {
+    let rule = crate::provider::Cache {
+        provider: "gateway".into(),
+        access: "operator".into(),
+        model: "service-model".into(),
+    };
+    let caches = crate::provider::Caches::new([("trial".into(), rule)].into()).unwrap();
+    let (runtime, sent) = exercise(Mode::Enforce, 22000, 0, caches.clone()).await;
+    assert_eq!(sent.len(), 4, "{:?}", runtime.errors);
+    assert_eq!(runtime.turns.len(), 2);
+    assert_eq!(runtime.compacts.len(), 1);
+    let key = sent[0]["prompt_cache_key"].as_str().unwrap().to_owned();
+    for wire in sent {
+        assert_eq!(wire["prompt_cache_key"], key);
+        let size = serde_json::to_vec(&wire).unwrap().len();
+        let text = wire["input"].as_array().unwrap().last().unwrap()["content"][0]["text"]
+            .as_str()
+            .unwrap();
+        assert!(text.contains(&format!("used_bytes: {size:020}")));
+    }
+    let (runtime, sent) = exercise(Mode::Enforce, 16000, 0, caches).await;
+    assert_eq!(sent.len(), 2);
+    assert_eq!(runtime.turns[0].status, Status::Failed);
+    assert!(
+        runtime
+            .errors
+            .iter()
+            .any(|e| e.code == "context.budget.exceeded")
+    );
 }

@@ -1,7 +1,7 @@
 use super::{Definition, Kind, Record, selection};
 use std::collections::BTreeSet;
 
-fn name(value: &str) -> bool {
+pub fn name(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 120
         && value
@@ -21,6 +21,10 @@ fn endpoint(value: &str) -> bool {
 
 fn text(value: &str) -> bool {
     !value.trim().is_empty() && value.len() <= 8192
+}
+
+pub fn wire(model: &str) -> bool {
+    text(model) && model.trim() == model && !model.chars().any(char::is_control)
 }
 
 impl Definition {
@@ -44,9 +48,7 @@ impl Definition {
                 let handle = credential.strip_prefix("custody://").is_some_and(name);
                 endpoint(url) && handle
             }
-            Self::Offering { model, .. } => {
-                text(model) && model.trim() == model && !model.chars().any(char::is_control)
-            }
+            Self::Offering { model, .. } => wire(model),
             Self::Candidate { evidence, .. } => text(evidence),
             Self::Scenario { criterion, .. } => text(criterion),
             _ => true,
