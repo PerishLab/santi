@@ -3,9 +3,14 @@ use santi_model::{budget, compact, message, strand};
 use santi_provider::Item;
 use serde_json::json;
 use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+
+mod batch;
 
 mod overlay;
 mod render;
+#[cfg(test)]
+mod tests;
 mod timing;
 
 pub struct Preview<'a> {
@@ -19,7 +24,16 @@ struct Timeline<'a> {
     strand: &'a str,
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Projection {
+    pub elapsed: Duration,
+    pub pairs: usize,
+    pub path: &'static str,
+    pub chunks: usize,
+}
+
 pub(crate) struct History {
+    pub projection: Projection,
     pub input: Vec<Item>,
     pub slots: Vec<budget::Slot>,
 }
@@ -63,9 +77,18 @@ pub async fn preview(
 
 impl Timeline<'_> {
     async fn assemble(&self, preview: Option<overlay::Preview<'_>>) -> Result<History, String> {
+        let started = Instant::now();
+        let mut projection = Projection::default();
+        let previewing = preview.is_some();
         let entries = self.store.entries(self.strand).await?;
         let receipts = self.store.receptions(self.strand).await?;
         let (overlays, slots) = overlay::build(self.store, self.strand, &entries, preview).await?;
+        let mut tools = if overlays.is_empty() {
+            batch::select(self.store, &entries, &mut projection).await
+        } else {
+            projection.path = if previewing { "preview" } else { "covered" };
+            Default::default()
+        };
         let mut input = Vec::new();
         let mut calls = BTreeMap::new();
         let mut cursor = 0usize;
@@ -85,11 +108,24 @@ impl Timeline<'_> {
                 }
                 continue;
             }
+            if matches!(entry.kind, strand::Target::Call | strand::Target::Result)
+                && let Some(item) = tools.pop_front()
+            {
+                input.push(item);
+                continue;
+            }
+            let pending = calls.len();
             if let Some(item) = self.project(&entry, &mut calls, &receipts).await? {
+                projection.pairs += usize::from(calls.len() < pending);
                 input.push(item);
             }
         }
-        Ok(History { input, slots })
+        projection.elapsed = started.elapsed();
+        Ok(History {
+            input,
+            slots,
+            projection,
+        })
     }
 
     async fn project(
@@ -144,14 +180,7 @@ impl Timeline<'_> {
             .call(target)
             .await?
             .ok_or_else(|| format!("tool call {target} missing"))?;
-        let raw = serde_json::to_string(&call.arguments).map_err(|error| error.to_string())?;
-        let wire = call.call.unwrap_or_else(|| call.id.clone());
-        calls.insert(call.id, (wire.clone(), call.created));
-        Ok(Some(Item::Call {
-            call: wire,
-            name: call.tool,
-            raw,
-        }))
+        called(call, calls).map(Some)
     }
 
     async fn reply(
@@ -175,15 +204,37 @@ impl Timeline<'_> {
                 (call.call.unwrap_or(call.id), None)
             }
         };
-        let output = serde_json::to_string(&json!({
-            "ok": reply.error.is_none(),
-            "output": reply.output,
-            "error": reply.error,
-            "timing": timing::reported(created.as_deref(), &reply.created),
-        }))
-        .map_err(|error| error.to_string())?;
-        Ok(Some(Item::Output { call: wire, output }))
+        replied(reply, wire, created).map(Some)
     }
+}
+
+fn called(
+    call: santi_model::tool::Call,
+    calls: &mut BTreeMap<String, (String, String)>,
+) -> Result<Item, String> {
+    let raw = serde_json::to_string(&call.arguments).map_err(|error| error.to_string())?;
+    let wire = call.call.unwrap_or_else(|| call.id.clone());
+    calls.insert(call.id, (wire.clone(), call.created));
+    Ok(Item::Call {
+        call: wire,
+        name: call.tool,
+        raw,
+    })
+}
+
+fn replied(
+    reply: santi_model::tool::Reply,
+    wire: String,
+    created: Option<String>,
+) -> Result<Item, String> {
+    let output = serde_json::to_string(&json!({
+        "ok": reply.error.is_none(),
+        "output": reply.output,
+        "error": reply.error,
+        "timing": timing::reported(created.as_deref(), &reply.created),
+    }))
+    .map_err(|error| error.to_string())?;
+    Ok(Item::Output { call: wire, output })
 }
 
 fn spoken(content: &str) -> &str {

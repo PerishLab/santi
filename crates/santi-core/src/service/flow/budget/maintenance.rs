@@ -1,4 +1,4 @@
-use crate::service::{Service, Settlement};
+use crate::service::{Service, Settlement, address::Address};
 
 const REPLIES: usize = 2;
 
@@ -105,21 +105,24 @@ impl Service {
 
     pub(in crate::service) async fn boundary(
         &self,
-        strand: &str,
-        turn: &str,
+        Address { strand, turn }: Address<&str>,
         round: usize,
         provider: &dyn santi_provider::Provider,
+        projection: &mut crate::assembly::timeline::Projection,
     ) -> Result<bool, String> {
         if self.settlement(turn).is_some() {
             return Ok(false);
         }
         let enabled = self.rationed(strand).is_some_and(|budget| budget.handoff);
-        if enabled && self.pressured(strand, provider).await? {
+        if enabled && self.probe(strand, provider, projection).await? {
             self.press(turn);
             return Ok(false);
         }
         let handoff = self.settling(strand, turn, round).await?;
-        if !enabled && self.settlement(turn).is_none() && self.pressured(strand, provider).await? {
+        if !enabled
+            && self.settlement(turn).is_none()
+            && self.probe(strand, provider, projection).await?
+        {
             self.press(turn);
         }
         Ok(handoff)

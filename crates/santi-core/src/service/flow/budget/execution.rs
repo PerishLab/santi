@@ -56,6 +56,7 @@ impl Service {
         strand: &str,
         turn: &str,
         next: usize,
+        projection: &mut crate::assembly::timeline::Projection,
     ) -> Result<Option<Fault>, String> {
         let provider = self.recovery(turn).await?;
         let Some(budget) = self.rationed(strand) else {
@@ -64,7 +65,7 @@ impl Service {
         if !budget.handoff
             && self.budget(provider.as_ref()).is_some()
             && (self.settlement(turn).is_some()
-                || self.pressured(strand, provider.as_ref()).await?)
+                || self.probe(strand, provider.as_ref(), projection).await?)
         {
             return Ok(None);
         }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::assembly::timeline;
 use crate::gauge::gauged;
 use santi_provider::Item;
 
@@ -10,7 +11,7 @@ impl Service {
         pending: bool,
     ) -> Result<budget::Estimate, String> {
         Ok(gauged(
-            &self.baseline(provider, strand, pending).await?,
+            &self.baseline(provider, strand, pending).await?.0,
             provider,
         ))
     }
@@ -20,13 +21,15 @@ impl Service {
         provider: &dyn santi_provider::Provider,
         strand: &str,
         pending: bool,
-    ) -> Result<santi_provider::Request, String> {
-        let mut input = crate::assemble(&self.store, strand).await?;
+    ) -> Result<(santi_provider::Request, timeline::Projection), String> {
+        let history = timeline::history(&self.store, strand).await?;
+        let mut input = history.input;
         if pending {
             input.extend(self.pending(strand).await?);
         }
         let instructions = self.wording(strand).await?;
-        self.ordinary((provider, strand), input, instructions)
+        let request = self.ordinary((provider, strand), input, instructions)?;
+        Ok((request, history.projection))
     }
 
     pub(in crate::service) fn ordinary(

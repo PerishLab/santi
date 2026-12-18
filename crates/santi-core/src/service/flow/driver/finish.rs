@@ -14,6 +14,23 @@ pub(super) struct Finish {
     pub(super) pause: Option<Pause>,
 }
 
+impl Finish {
+    pub(super) fn paused(turn: &str, maintainer: &str, last: Option<message::Placed>) -> Self {
+        let content = message::Content::text(format!(
+            "<system_message>\nkind: soul_memory_pause\nturn: {turn}\nmaintenance_strand: {maintainer}\nstate: This turn paused because shared memory exceeds its allowance. Recorded history and tool results remain available.\n</system_message>"
+        ));
+        Self {
+            last,
+            response: None,
+            settled: false,
+            pause: Some(Pause {
+                content,
+                source: Source::new("soul_memory_pause").reference(turn),
+            }),
+        }
+    }
+}
+
 impl Service {
     pub(super) async fn handoff(
         &self,

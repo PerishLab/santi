@@ -5,6 +5,7 @@ use crate::service::Service;
 
 pub(super) struct Assembly {
     pub input: Vec<Item>,
+    pub projection: timeline::Projection,
     pub tools: Vec<Tool>,
     pub settlement: Option<String>,
 }
@@ -31,6 +32,7 @@ impl Service {
         }
         Ok(Assembly {
             input,
+            projection: history.projection,
             tools: self.available(strand, maintaining).await?,
             settlement: if crowded.is_some() { None } else { settlement },
         })
@@ -202,7 +204,7 @@ mod tests {
         );
 
         enqueue(store, &strand, &"x".repeat(200_000)).await?;
-        let (gauge, request) = service.metered(&strand, true, &Meter).await?;
+        let (gauge, request, _) = service.metered(&strand, true, &Meter).await?;
         assert_eq!((gauge.held, gauge.settled), (1, 6));
         assert_eq!(content(&request.input[2]), "selected");
         assert_eq!(content(&request.input[3]).len(), 200_000);

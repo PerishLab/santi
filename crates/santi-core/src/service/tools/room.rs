@@ -9,12 +9,13 @@ use apply::asked;
 pub(super) use definition::definition;
 pub(super) use escalate::exhausted;
 
+use crate::assembly::timeline::Projection;
 use crate::service::Service;
 
 impl Service {
     pub(in crate::service) async fn crowded(&self, strand: &str) -> Result<Option<String>, String> {
         let provider = self.current(strand).await?;
-        let (gauge, _) = self.metered(strand, true, provider.as_ref()).await?;
+        let (gauge, _, _) = self.metered(strand, true, provider.as_ref()).await?;
         Ok(Self::room(gauge))
     }
 
@@ -23,7 +24,18 @@ impl Service {
         strand: &str,
         provider: &dyn santi_provider::Provider,
     ) -> Result<bool, String> {
-        let (gauge, request) = self.metered(strand, false, provider).await?;
+        self.probe(strand, provider, &mut Projection::default())
+            .await
+    }
+
+    pub(in crate::service) async fn probe(
+        &self,
+        strand: &str,
+        provider: &dyn santi_provider::Provider,
+        projection: &mut Projection,
+    ) -> Result<bool, String> {
+        let (gauge, request, history) = self.metered(strand, false, provider).await?;
+        *projection = history;
         if Self::room(gauge).is_some() {
             return Ok(true);
         }
@@ -66,10 +78,14 @@ impl Service {
         strand: &str,
         pending: bool,
         provider: &dyn santi_provider::Provider,
-    ) -> Result<(Gauge, santi_provider::Request), String> {
+    ) -> Result<(Gauge, santi_provider::Request, Projection), String> {
         let spans = self.spans(strand).await?;
-        let request = self.baseline(provider, strand, pending).await?;
-        Ok((self.measured(provider, &spans, &request), request))
+        let (request, projection) = self.baseline(provider, strand, pending).await?;
+        Ok((
+            self.measured(provider, &spans, &request),
+            request,
+            projection,
+        ))
     }
 
     pub(in crate::service) fn measured(

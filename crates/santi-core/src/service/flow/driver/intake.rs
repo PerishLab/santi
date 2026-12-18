@@ -25,10 +25,10 @@ impl Service {
 
     pub(super) async fn absorb(
         &self,
-        strand: &str,
-        turn: &str,
+        Address { strand, turn }: Address<&str>,
         provider: &dyn Provider,
         control: &Control,
+        projection: &mut crate::assembly::timeline::Projection,
     ) -> Result<Vec<String>, String> {
         let Some(intake) = self.store.intake(strand, turn, &crate::now()).await? else {
             return Ok(Vec::new());
@@ -37,6 +37,7 @@ impl Service {
         let assembly = self
             .assembly(strand, turn, intake.messages(), &composition.text)
             .await?;
+        *projection = assembly.projection;
         let request = match self.projected(
             (provider, strand),
             assembly.input,
