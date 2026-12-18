@@ -120,9 +120,17 @@ impl Service {
         strand: &str,
         turn: Option<&str>,
     ) -> Result<Vec<Tool>, String> {
-        if turn.and_then(|turn| self.settlement(turn)).is_some()
-            || self.crowded(strand).await?.is_some()
-        {
+        let maintaining = turn.and_then(|turn| self.settlement(turn)).is_some()
+            || self.crowded(strand).await?.is_some();
+        self.available(strand, maintaining).await
+    }
+
+    pub(in crate::service) async fn available(
+        &self,
+        strand: &str,
+        maintaining: bool,
+    ) -> Result<Vec<Tool>, String> {
+        if maintaining {
             return Ok(super::maintenance());
         }
         match self.barrier(strand).await? {

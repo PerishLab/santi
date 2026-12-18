@@ -33,10 +33,16 @@ impl Service {
         let Some(intake) = self.store.intake(strand, turn, &crate::now()).await? else {
             return Ok(Vec::new());
         };
-        let (input, _) = self.assembly(strand, turn, intake.messages()).await?;
         let composition = self.composition(strand).await?;
-        let tools = self.offers(strand, Some(turn)).await?;
-        let request = match self.projected((provider, strand), input, composition.text, tools) {
+        let assembly = self
+            .assembly(strand, turn, intake.messages(), &composition.text)
+            .await?;
+        let request = match self.projected(
+            (provider, strand),
+            assembly.input,
+            composition.text,
+            assembly.tools,
+        ) {
             Ok(request) => request,
             Err(_) => return Ok(Vec::new()),
         };
