@@ -160,7 +160,7 @@ async fn isolates() {
             service.press("turn_new");
             assert!(
                 service
-                    .readmit("strand_research", "turn_new", 9)
+                    .readmit("strand_research", "turn_new", 9, &mut Default::default())
                     .await
                     .unwrap()
                     .is_none()

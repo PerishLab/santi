@@ -30,12 +30,7 @@ impl Service {
             };
         }
 
-        let provider = match self.recovery(turn).await {
-            Ok(provider) => provider,
-            Err(error) => {
-                return Err(Failure::runtime(Operation::Assembly, error, &prose));
-            }
-        };
+        let provider = attempt!(Operation::Assembly, self.recovery(turn).await);
         let actor = match attempt!(
             Operation::Persistence(Persistence::Assistant),
             self.store.strand(strand).await
@@ -49,32 +44,48 @@ impl Service {
                 ));
             }
         };
-        let response = loop {
-            let next = round + 1;
+        let address = Address { strand, turn };
+        let announce = |round, phase| {
             self.activity.update(
                 strand,
                 turn::activity::Current {
                     turn: turn.to_string(),
-                    round: next,
-                    phase: turn::activity::Phase::Preparing,
+                    round,
+                    phase,
                     call: None,
                 },
             );
+        };
+        let response = loop {
+            let next = round + 1;
+            announce(next, turn::activity::Phase::Preparing);
+            let mut stages = timing::Preparation::default();
+            let mut lap = timing::clock();
             if let Some(error) = attempt!(
                 Operation::Admission(Admission::Execution),
-                self.readmit(strand, turn, next).await
+                self.readmit(strand, turn, next, &mut stages.admission)
+                    .await
             ) {
                 return Err(Failure::execution(error, &prose));
             }
+            stages.admitted = lap();
             round = next;
             if let Some(cause) = self.halted(control) {
                 return Err(Failure::stopped(cause, &prose));
             }
             self.noticed(turn).await;
+            stages.noticed = lap();
             let handoff = attempt!(
                 Operation::Assembly,
-                self.boundary(strand, turn, round, provider.as_ref()).await
+                self.boundary(
+                    address.clone(),
+                    round,
+                    provider.as_ref(),
+                    &mut stages.pressure
+                )
+                .await
             );
+            stages.checked = lap();
             if self.settlement(turn).is_none() {
                 let brain = attempt!(Operation::Assembly, self.store.strand(strand).await)
                     .ok_or_else(|| {
@@ -84,18 +95,7 @@ impl Service {
                     Operation::Admission(Admission::Context),
                     self.gate(&brain, provider.as_ref()).await
                 ) {
-                    let pause = message::Content::text(format!(
-                        "<system_message>\nkind: soul_memory_pause\nturn: {turn}\nmaintenance_strand: {maintainer}\nstate: This turn paused because shared memory exceeds its allowance. Recorded history and tool results remain available.\n</system_message>"
-                    ));
-                    return Ok(Finish {
-                        last,
-                        response: None,
-                        settled: false,
-                        pause: Some(finish::Pause {
-                            content: pause,
-                            source: crate::ingest::Source::new("soul_memory_pause").reference(turn),
-                        }),
-                    });
+                    return Ok(Finish::paused(turn, &maintainer, last));
                 }
                 if handoff {
                     return Ok(Finish {
@@ -106,14 +106,22 @@ impl Service {
                     });
                 }
             }
+            stages.gated = lap();
             let absorbed = if self.eligible(strand, turn, round) {
                 attempt!(
                     Operation::Assembly,
-                    self.absorb(strand, turn, provider.as_ref(), control).await
+                    self.absorb(
+                        address.clone(),
+                        provider.as_ref(),
+                        control,
+                        &mut stages.intake
+                    )
+                    .await
                 )
             } else {
                 Vec::new()
             };
+            stages.absorbed = lap();
             let composition = attempt!(Operation::Prompt, self.composition(strand).await);
             let assembly = attempt!(
                 Operation::Assembly,
@@ -154,13 +162,14 @@ impl Service {
                 timing.failed(round, "context_budget", &error.to_string());
                 return Err(Failure::context(error));
             }
+            timing.prepared(round, stages, assembly.projection, lap());
             timing.built(
                 round,
                 request.input.len(),
                 request.instructions.as_ref().map_or(0, |text| text.len()),
             );
             self.observed(Observation {
-                address: Address { strand, turn },
+                address: address.clone(),
                 round,
                 provider: &family,
                 model: &request.model,
@@ -176,15 +185,7 @@ impl Service {
                 Operation::Assembly,
                 self.witnessed(turn, round, absorbed, &request.input).await
             );
-            self.activity.update(
-                strand,
-                turn::activity::Current {
-                    turn: turn.to_string(),
-                    round,
-                    phase: turn::activity::Phase::Requesting,
-                    call: None,
-                },
-            );
+            announce(round, turn::activity::Phase::Requesting);
             self.stirred(strand, turn, turn::Motion::Requesting, None);
             let model = request.model.clone();
             self.samples.lock().unwrap().remove(strand);
@@ -219,7 +220,7 @@ impl Service {
                 prose: speech,
             } = Driver {
                 service: self,
-                address: Address { strand, turn },
+                address: address.clone(),
                 number: round,
                 family: &family,
                 model: &model,
@@ -276,7 +277,7 @@ impl Service {
             if self
                 .invoke(
                     Invocation {
-                        address: Address { strand, turn },
+                        address: address.clone(),
                         round,
                         calls,
                         reply: last.as_ref(),

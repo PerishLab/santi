@@ -27,6 +27,26 @@ impl Reader<'_> {
             .map_err(read::error)
     }
 
+    async fn tagged(&self, unit: &str, tags: &[&str]) -> Result<Rows, String> {
+        if tags.is_empty() || tags.len() > BATCH {
+            return Err("invalid history batch size".into());
+        }
+        let pack = self
+            .0
+            .core
+            .ask(&form(unit).any("tag", tags))
+            .await
+            .map_err(read::error)?;
+        if pack.rows().len() != tags.len() {
+            return Err(format!("{unit} selection changed"));
+        }
+        Ok(pack
+            .rows()
+            .iter()
+            .map(|row| (row.key(), row.clone()))
+            .collect())
+    }
+
     async fn rows(&self, unit: &str, field: &str, keys: &[i64]) -> Result<Rows, String> {
         let keys = keys.iter().map(i64::to_string).collect::<BTreeSet<_>>();
         if keys.is_empty() {

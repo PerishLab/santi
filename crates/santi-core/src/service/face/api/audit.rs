@@ -19,7 +19,7 @@ impl Service {
         let cap = self.budget(provider.as_ref());
         let ceiling = cap.as_ref().map(budget::Cap::ceiling);
         let (pressure, mut tokens) = if cap.is_some() || provider.window().is_some() {
-            let (gauge, request) = self.metered(&strand.id, true, provider.as_ref()).await?;
+            let (gauge, request, _) = self.metered(&strand.id, true, provider.as_ref()).await?;
             let pressure = gauge.ceiling.map(|ceiling| budget::Pressure {
                 basis: "ordinary_tools".into(),
                 pending: true,

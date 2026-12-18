@@ -1,8 +1,21 @@
 use super::{BATCH, Reader, Rows, Store, decode, keys, need, read};
 use keel::Row;
 use santi_model::tool;
+use std::collections::BTreeMap;
 
 impl Store {
+    pub async fn outcomes(&self, tags: &[&str]) -> Result<BTreeMap<String, tool::Reply>, String> {
+        let reader = Reader(self);
+        let rows = reader.tagged("ToolResult", tags).await?;
+        let outcomes = reader.outcomes(&rows).await?;
+        rows.values()
+            .map(|row| {
+                let reply = outcomes.decode(row)?;
+                Ok((reply.id.clone(), reply))
+            })
+            .collect()
+    }
+
     pub async fn results(&self, strand: &str) -> Result<Vec<tool::Reply>, String> {
         let reader = Reader(self);
         let entries = reader.entries(strand, "tool_result").await?;
@@ -10,22 +23,26 @@ impl Store {
         for chunk in entries.chunks(BATCH) {
             let held = keys(chunk.iter(), "result")?;
             let rows = reader.rows("ToolResult", "id", &held).await?;
-            let outputs = reader.rows("ToolOutput", "result", &held).await?;
-            let failures = reader.rows("ToolFailure", "result", &held).await?;
-            let calls = reader
-                .rows("ToolCall", "id", &keys(rows.values(), "call")?)
-                .await?;
-            let outcomes = Outcomes {
-                outputs,
-                failures,
-                calls,
-            };
+            let outcomes = reader.outcomes(&rows).await?;
             for entry in chunk {
                 let row = need(&rows, "ToolResult", read::int(entry, "result")?)?;
                 replies.push(outcomes.decode(row)?);
             }
         }
         Ok(replies)
+    }
+}
+
+impl Reader<'_> {
+    async fn outcomes(&self, rows: &Rows) -> Result<Outcomes, String> {
+        let held = rows.keys().copied().collect::<Vec<_>>();
+        Ok(Outcomes {
+            outputs: self.rows("ToolOutput", "result", &held).await?,
+            failures: self.rows("ToolFailure", "result", &held).await?,
+            calls: self
+                .rows("ToolCall", "id", &keys(rows.values(), "call")?)
+                .await?,
+        })
     }
 }
 

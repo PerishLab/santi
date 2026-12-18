@@ -132,7 +132,7 @@ async fn precedence() {
             prepare: 60,
             maintain,
         }));
-        let request = service.baseline(&provider, &strand, false).await.unwrap();
+        let (request, _) = service.baseline(&provider, &strand, false).await.unwrap();
         let reading = service.calibrate(&provider, &strand, &request).unwrap();
         assert_eq!(reading.tokens.pressed(), pressed);
         assert!(service.pressured(&strand, &provider).await.unwrap());
