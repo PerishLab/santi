@@ -147,6 +147,18 @@ pub(super) struct Fixture {
     pub(super) config: service::Config,
     pub(super) temp: tempfile::TempDir,
 }
+
+pub(super) async fn provide(config: &service::Config, rounds: &Arc<Rounds>) -> Service {
+    Service::provided(
+        config.clone(),
+        Arc::new(Directory(rounds.clone())),
+        Declaration::default(),
+        Arc::new(Jobs),
+    )
+    .await
+    .unwrap()
+}
+
 pub(super) async fn open(ending: Ending) -> Fixture {
     let temp = tempfile::tempdir().unwrap();
     bootstrap(&temp).await;
@@ -162,14 +174,7 @@ pub(super) async fn open(ending: Ending) -> Fixture {
         ending,
         ..Default::default()
     });
-    let service = Service::provided(
-        config.clone(),
-        Arc::new(Directory(rounds.clone())),
-        Declaration::default(),
-        Arc::new(Jobs),
-    )
-    .await
-    .unwrap();
+    let service = provide(&config, &rounds).await;
     let store = Store::open(&config.database).await.unwrap();
     let strand = service.weave().await.unwrap().strand.id;
     declare(
