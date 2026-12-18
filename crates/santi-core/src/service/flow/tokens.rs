@@ -24,6 +24,12 @@ impl Offer {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Report {
+    input: u64,
+    excess: Option<&'static str>,
+}
+
 struct Credit {
     input: u64,
     delta: u64,
@@ -38,7 +44,7 @@ pub(in crate::service) struct Sample {
     settlement: Option<[u8; 32]>,
     retained: u64,
     bytes: u64,
-    input: Result<u64, &'static str>,
+    input: Result<Report, &'static str>,
 }
 
 impl Sample {
@@ -60,10 +66,11 @@ impl Sample {
             .bytes
             .checked_sub(kept)
             .ok_or("projection_changed")?;
+        let report = self.input?;
         Ok(Credit {
-            input: self.input?,
+            input: report.input,
             delta,
-            basis,
+            basis: report.excess.unwrap_or(basis),
         })
     }
 }
@@ -122,7 +129,7 @@ impl Service {
     }
 }
 
-fn observed(tokens: &Tokens, round: &crate::thinking::Round) -> Result<u64, &'static str> {
+fn observed(tokens: &Tokens, round: &crate::thinking::Round) -> Result<Report, &'static str> {
     if round
         .model
         .as_ref()
@@ -135,20 +142,27 @@ fn observed(tokens: &Tokens, round: &crate::thinking::Round) -> Result<u64, &'st
     if round.incomplete.is_some() || round.code.is_some_and(|c| !(200..300).contains(&c)) {
         return Err("incomplete_response");
     }
-    let plausible = tokens.bytes.div_ceil(16).max(1)..=tokens.bytes.min(tokens.window.capacity);
-    if !plausible.contains(&input) {
+    if input < tokens.bytes.div_ceil(16).max(1) {
         return Err("invalid_usage");
     }
     if usage.cached.is_some_and(|c| c > input) || usage.written.is_some_and(|n| n > input) {
         return Err("invalid_cache");
     }
-    if let (Some(last), Some(delta)) = (tokens.previous, tokens.delta)
+    let excess = if input > tokens.window.capacity {
+        Some("reported_input_exceeds_capacity")
+    } else if input > tokens.bytes {
+        Some("reported_input_exceeds_bytes")
+    } else {
+        None
+    };
+    if excess.is_none()
+        && let (Some(last), Some(delta)) = (tokens.previous, tokens.delta)
         && (input.saturating_add(64) < last
             || input > last.saturating_add(delta).saturating_add(64))
     {
         return Err("usage_jump");
     }
-    Ok(input)
+    Ok(Report { input, excess })
 }
 
 fn stage(window: &Window, estimate: u64) -> Stage {

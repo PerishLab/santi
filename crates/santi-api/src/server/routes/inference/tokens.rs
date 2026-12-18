@@ -15,6 +15,7 @@ use std::{sync::Mutex, time::Duration};
 #[derive(Clone, Copy)]
 enum Script {
     Tools(usize),
+    Meter { input: usize, growth: usize },
     Cold,
     Split,
 }
@@ -41,6 +42,11 @@ fn reply(step: usize, bytes: usize, compact: bool, script: Script) -> String {
     let compact = compact && (reply == 0 || step != 2);
     let mut frames =
         vec![json!({"type":"response.created","response":{"id":format!("response_{step}")}})];
+    let input = match script {
+        Script::Meter { input, .. } if step == 0 => input,
+        Script::Meter { .. } if step == 1 => 198_396,
+        _ => bytes / 3,
+    };
     if (matches!(script, Script::Tools(_)) && step < 2) || compact {
         let command = if cfg!(windows) {
             "Write-Output ('0' * 5999 + '1')"
@@ -58,7 +64,7 @@ fn reply(step: usize, bytes: usize, compact: bool, script: Script) -> String {
     } else {
         frames.push(json!({"type":"response.output_text.delta","delta":"x".repeat(reply.max(1))}));
     }
-    let usage = json!({"input_tokens":bytes/3,"input_tokens_details":{"cached_tokens":1000}});
+    let usage = json!({"input_tokens":input,"input_tokens_details":{"cached_tokens":1000}});
     frames.push(json!({"type":"response.completed","response":{
         "id":format!("response_{step}"),"usage":usage
     }}));

@@ -1,3 +1,6 @@
+#[path = "excess.rs"]
+mod excess;
+
 use super::*;
 use crate::thinking::{Round, Usage};
 use serde_json::json;
@@ -91,7 +94,13 @@ fn calibration() {
         ),
         Err("usage_jump")
     );
-    assert_eq!(observed(&t, &report(4930, 4930)), Ok(4930));
+    assert_eq!(
+        observed(&t, &report(4930, 4930)),
+        Ok(Report {
+            input: 4930,
+            excess: None
+        })
+    );
     for (field, value) in [
         ("instructions", json!("revision B")),
         ("tools", json!([])),
@@ -127,10 +136,18 @@ fn fallback() {
         report(0, 0),
         report(1, 0),
         report(2500, 2501),
-        report(u64::MAX, 0),
+        report(14000, 14001),
+        Round {
+            incomplete: Some("length".into()),
+            ..report(14000, 0)
+        },
+        Round {
+            code: Some(500),
+            ..report(14000, 0)
+        },
         Round {
             model: Some("another".into()),
-            ..report(2500, 0)
+            ..report(14000, 0)
         },
         Round {
             usage: Some(serde_json::from_value(json!({"cached":400})).unwrap()),
