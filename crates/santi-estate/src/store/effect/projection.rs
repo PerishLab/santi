@@ -3,6 +3,8 @@ use keel::{Op, Rank, form};
 use santi_model::effect;
 use std::collections::BTreeSet;
 
+mod batch;
+
 pub(super) async fn status(store: &Store, tag: &str) -> Result<Option<effect::Status>, String> {
     let Some(row) = read::one(&store.core, "StrandEffect", "tag", tag).await? else {
         return Ok(None);
@@ -84,8 +86,15 @@ impl Store {
         });
         rows.dedup_by_key(|row| row.key());
         let mut effects = Vec::with_capacity(rows.len());
-        for row in &rows {
-            effects.push(decode(&self.core, row).await?);
+        for chunk in rows.chunks(128) {
+            if let [row] = chunk {
+                effects.push(decode(&self.core, row).await?);
+                continue;
+            }
+            let links = batch::Links::load(self, chunk).await?;
+            for row in chunk {
+                effects.push(links.decode(row)?);
+            }
         }
         Ok(effects)
     }
@@ -103,11 +112,30 @@ async fn decode(
         Some(call) => Some(read::related(core, "ToolCall", call).await?),
         None => None,
     };
-    Ok(effect::Effect {
+    let identity = Identity {
         id: read::text(row, "tag")?.to_string(),
         strand: read::related(core, "Strand", read::int(&turn, "strand")?).await?,
-        turn: read::text(&turn, "tag")?.to_string(),
         call,
+    };
+    project(row, &turn, identity)
+}
+
+struct Identity {
+    id: String,
+    strand: String,
+    call: Option<String>,
+}
+
+fn project(
+    row: &keel::Row,
+    turn: &keel::Row,
+    identity: Identity,
+) -> Result<effect::Effect, String> {
+    Ok(effect::Effect {
+        id: identity.id,
+        strand: identity.strand,
+        turn: read::text(turn, "tag")?.to_string(),
+        call: identity.call,
         kind: read::text(row, "effect_type")?.to_string(),
         state: super::write::decode(read::text(row, "state")?)?,
         result: row.text("result").map(str::to_string),

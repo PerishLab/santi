@@ -1,3 +1,4 @@
+mod receipts;
 mod timeout;
 
 use santi_estate::{Arrival, Call, Effect, Redemption, Store, Strand, Turn};
@@ -7,11 +8,8 @@ const SUDO: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab
 const FIRST: &str = "2026-07-28T00:00:00.000Z";
 const LATER: &str = "2026-07-28T00:01:00.000Z";
 
-#[tokio::test]
-async fn lifecycle() {
-    let temp = tempfile::tempdir().expect("temp");
-    let path = temp.path().join("estate.sqlite");
-    let store = Store::bootstrap(&path, SUDO).await.expect("open");
+async fn accepted(path: &std::path::Path) -> (Store, santi_estate::Inbox) {
+    let store = Store::bootstrap(path, SUDO).await.expect("open");
     store.seed("soul_test", FIRST).await.expect("seed");
     let strand = store
         .weave(Strand {
@@ -39,10 +37,18 @@ async fn lifecycle() {
         )
         .await
         .expect("inbox");
+    (store, inbox)
+}
+
+#[tokio::test]
+async fn lifecycle() {
+    let temp = tempfile::tempdir().expect("temp");
+    let path = temp.path().join("estate.sqlite");
+    let (store, inbox) = accepted(&path).await;
     let turn = store
         .start(Turn {
             tag: "turn_test",
-            strand: &strand.id,
+            strand: &inbox.strand,
             trigger: turn::Trigger::Send,
             from: 0,
             created: FIRST,
