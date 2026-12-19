@@ -2,6 +2,8 @@ use super::*;
 use santi_estate::{Call, Reply, Strand, Turn};
 use santi_model::turn;
 
+mod segments;
+
 const AT: &str = "2026-12-18T10:00:00Z";
 const LATER: &str = "2026-12-18T10:00:01Z";
 const STRAND: &str = "strand_batch";
@@ -170,6 +172,7 @@ async fn chunks() -> Result<(), String> {
     assert!(
         items
             .iter()
+            .flatten()
             .map(fields)
             .eq(full.input[1..257].iter().map(fields))
     );
