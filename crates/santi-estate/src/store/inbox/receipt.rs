@@ -5,6 +5,9 @@ use keel::{Core, Op, Rank, Tx, form};
 use santi_model::receipt;
 use std::collections::BTreeSet;
 
+#[cfg(test)]
+mod tests;
+
 struct Draft<'a> {
     receipt: i64,
     sequence: i64,
@@ -20,6 +23,8 @@ pub(in crate::store) struct Close<'a> {
     pub incident: Option<&'a str>,
     pub occurred: &'a str,
 }
+
+struct Reader<'a>(&'a Core<Sqlite>);
 
 struct Writer<'a, 'tx>(&'a mut Tx<'tx, Sqlite>);
 
@@ -152,27 +157,76 @@ pub(super) async fn status(
     let Some(row) = read::one(core, "InboxReceipt", "tag", inbox).await? else {
         return Ok(None);
     };
-    let transitions = core
-        .ask(
-            &form("ReceiptTransition")
-                .when("receipt", Op::Eq, &row.key().to_string())
-                .order("sequence", Rank::Asc),
-        )
-        .await
-        .map_err(read::error)?;
-    let mut history = Vec::with_capacity(transitions.rows().len());
-    for row in transitions.rows() {
-        history.push(transition(core, row).await?);
+    Reader(core).resolve(&row).await.map(Some)
+}
+
+impl Reader<'_> {
+    async fn resolve(&self, row: &keel::Row) -> Result<receipt::Status, String> {
+        let first = self.project(row).await?;
+        if consistent(&first)? {
+            return Ok(first);
+        }
+        let fresh = read::one(self.0, "InboxReceipt", "tag", &first.inbox)
+            .await?
+            .filter(|fresh| fresh.key() == row.key())
+            .ok_or_else(|| "receipt disappeared during read".to_string())?;
+        let second = self.project(&fresh).await?;
+        if !consistent(&second)? {
+            return Err("receipt disagrees with latest transition".into());
+        }
+        Ok(second)
     }
-    Ok(Some(receipt::Status {
-        inbox: read::text(&row, "tag")?.to_string(),
-        strand: read::related(core, "Strand", read::int(&row, "strand")?).await?,
-        state: decode(read::text(&row, "state")?)?,
-        accepted: read::text(&row, "accepted")?.to_string(),
-        updated: read::text(&row, "updated")?.to_string(),
-        transitions: history,
-        effects: Vec::new(),
-    }))
+
+    async fn project(&self, row: &keel::Row) -> Result<receipt::Status, String> {
+        let transitions = self
+            .0
+            .ask(
+                &form("ReceiptTransition")
+                    .when("receipt", Op::Eq, &row.key().to_string())
+                    .order("sequence", Rank::Asc),
+            )
+            .await
+            .map_err(read::error)?;
+        let mut history = Vec::with_capacity(transitions.rows().len());
+        for row in transitions.rows() {
+            history.push(self.transition(row).await?);
+        }
+        Ok(receipt::Status {
+            inbox: read::text(row, "tag")?.to_string(),
+            strand: read::related(self.0, "Strand", read::int(row, "strand")?).await?,
+            state: decode(read::text(row, "state")?)?,
+            accepted: read::text(row, "accepted")?.to_string(),
+            updated: read::text(row, "updated")?.to_string(),
+            transitions: history,
+            effects: Vec::new(),
+        })
+    }
+
+    async fn transition(&self, row: &keel::Row) -> Result<receipt::Transition, String> {
+        let turn = match row.int("turn") {
+            Some(turn) => Some(read::related(self.0, "Turn", turn).await?),
+            None => None,
+        };
+        Ok(receipt::Transition {
+            id: read::text(row, "tag")?.to_string(),
+            sequence: read::int(row, "sequence")?,
+            state: decode(read::text(row, "state")?)?,
+            turn,
+            incident: match row.int("incident") {
+                Some(incident) => Some(read::related(self.0, "StrandIncident", incident).await?),
+                None => None,
+            },
+            occurred: read::text(row, "occurred")?.to_string(),
+        })
+    }
+}
+
+fn consistent(status: &receipt::Status) -> Result<bool, String> {
+    let last = status
+        .transitions
+        .last()
+        .ok_or_else(|| "receipt transition missing".to_string())?;
+    Ok(status.state == last.state && status.updated == last.occurred)
 }
 
 impl Writer<'_, '_> {
@@ -205,24 +259,6 @@ impl Writer<'_, '_> {
         self.0.put("ReceiptTransition", &fields).await?;
         Ok(())
     }
-}
-
-async fn transition(core: &Core<Sqlite>, row: &keel::Row) -> Result<receipt::Transition, String> {
-    let turn = match row.int("turn") {
-        Some(turn) => Some(read::related(core, "Turn", turn).await?),
-        None => None,
-    };
-    Ok(receipt::Transition {
-        id: read::text(row, "tag")?.to_string(),
-        sequence: read::int(row, "sequence")?,
-        state: decode(read::text(row, "state")?)?,
-        turn,
-        incident: match row.int("incident") {
-            Some(incident) => Some(read::related(core, "StrandIncident", incident).await?),
-            None => None,
-        },
-        occurred: read::text(row, "occurred")?.to_string(),
-    })
 }
 
 fn encode(state: &receipt::State) -> &'static str {
