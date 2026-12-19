@@ -2,6 +2,8 @@ use crate::store::{Store, read, write};
 use keel::{Op, Rank, form};
 use santi_model::thinking;
 
+mod batch;
+
 pub struct Thinking<'a> {
     pub tag: &'a str,
     pub turn: &'a str,
@@ -229,7 +231,17 @@ pub(crate) async fn decode(store: &Store, row: &keel::Row) -> Result<thinking::S
     let key = row.key().to_string();
     let complete = read::one(&store.core, "ThinkingCompletion", "thinking", &key).await?;
     let failed = read::one(&store.core, "ThinkingFailure", "thinking", &key).await?;
-    let outcome = match (complete, failed) {
+    let outcome = outcome(complete.as_ref(), failed.as_ref())?;
+    let id = read::text(row, "tag")?.to_string();
+    let turn = read::related(&store.core, "Turn", read::int(row, "turn")?).await?;
+    let mut span = span(row, id, turn, outcome)?;
+    let round = read::one(&store.core, "Round", "thinking", &key).await?;
+    span.round = round.as_ref().map(super::round::decode).transpose()?;
+    Ok(span)
+}
+
+fn outcome(complete: Option<&keel::Row>, failed: Option<&keel::Row>) -> Result<Outcome, String> {
+    Ok(match (complete, failed) {
         (None, None) => Outcome {
             state: thinking::State::Running,
             reason: None,
@@ -238,21 +250,29 @@ pub(crate) async fn decode(store: &Store, row: &keel::Row) -> Result<thinking::S
         },
         (Some(done), None) => Outcome {
             state: thinking::State::Completed,
-            reason: Some(reason(read::text(&done, "reason")?)?),
+            reason: Some(reason(read::text(done, "reason")?)?),
             error: None,
-            finished: Some(read::text(&done, "finished")?.to_string()),
+            finished: Some(read::text(done, "finished")?.to_string()),
         },
         (None, Some(failed)) => Outcome {
             state: thinking::State::Failed,
             reason: None,
-            error: Some(read::text(&failed, "error")?.to_string()),
-            finished: Some(read::text(&failed, "finished")?.to_string()),
+            error: Some(read::text(failed, "error")?.to_string()),
+            finished: Some(read::text(failed, "finished")?.to_string()),
         },
         (Some(_), Some(_)) => return Err("thinking span has conflicting outcomes".to_string()),
-    };
+    })
+}
+
+fn span(
+    row: &keel::Row,
+    id: String,
+    turn: String,
+    outcome: Outcome,
+) -> Result<thinking::Span, String> {
     Ok(thinking::Span {
-        id: read::text(row, "tag")?.to_string(),
-        turn: read::related(&store.core, "Turn", read::int(row, "turn")?).await?,
+        id,
+        turn,
         response: row.text("response").map(str::to_string),
         state: outcome.state,
         summary: row.text("summary").map(str::to_string),
@@ -261,7 +281,7 @@ pub(crate) async fn decode(store: &Store, row: &keel::Row) -> Result<thinking::S
         created: read::text(row, "created")?.to_string(),
         updated: read::text(row, "updated")?.to_string(),
         finished: outcome.finished,
-        round: super::round::rounded(&store.core, &key).await?,
+        round: None,
     })
 }
 

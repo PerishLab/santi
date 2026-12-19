@@ -1,6 +1,5 @@
 use crate::store::{Store, read};
-use keel::adapt::db::Sqlite;
-use keel::{Core, Op, form};
+use keel::{Op, form};
 use santi_model::thinking;
 
 impl Store {
@@ -40,14 +39,7 @@ impl Store {
     }
 }
 
-pub(super) async fn rounded(
-    core: &Core<Sqlite>,
-    key: &str,
-) -> Result<Option<thinking::Round>, String> {
-    let Some(row) = read::one(core, "Round", "thinking", key).await? else {
-        return Ok(None);
-    };
-    serde_json::from_str(read::text(&row, "record")?)
-        .map(Some)
+pub(super) fn decode(row: &keel::Row) -> Result<thinking::Round, String> {
+    serde_json::from_str(read::text(row, "record")?)
         .map_err(|error| format!("thinking round record unreadable: {error}"))
 }

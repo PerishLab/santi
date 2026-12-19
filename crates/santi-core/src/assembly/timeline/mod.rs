@@ -1,5 +1,5 @@
 use santi_estate::Store;
-use santi_model::{budget, compact, message, strand};
+use santi_model::{budget, compact, message, strand, thinking};
 use santi_provider::Item;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -83,7 +83,7 @@ impl Timeline<'_> {
         let entries = self.store.entries(self.strand).await?;
         let receipts = self.store.receptions(self.strand).await?;
         let (overlays, slots) = overlay::build(self.store, self.strand, &entries, preview).await?;
-        let mut tools = if overlays.is_empty() {
+        let mut batch = if overlays.is_empty() {
             batch::select(self.store, &entries, &mut projection).await
         } else {
             projection.path = if previewing { "preview" } else { "covered" };
@@ -108,10 +108,12 @@ impl Timeline<'_> {
                 }
                 continue;
             }
-            if matches!(entry.kind, strand::Target::Call | strand::Target::Result)
-                && let Some(item) = tools.pop_front()
+            if matches!(
+                entry.kind,
+                strand::Target::Call | strand::Target::Result | strand::Target::Thinking
+            ) && let Some(item) = batch.pop_front()
             {
-                input.push(item);
+                input.extend(item);
                 continue;
             }
             let pending = calls.len();
@@ -142,10 +144,7 @@ impl Timeline<'_> {
                     .thinking(&entry.target)
                     .await?
                     .ok_or_else(|| format!("thinking {} missing", entry.target))?;
-                Ok(span.round.map(|round| match round.continuation {
-                    Some(state) => Item::Continuation(*state),
-                    None => Item::Boundary,
-                }))
+                Ok(reasoned(span))
             }
             strand::Target::Call => self.call(&entry.target, calls).await,
             strand::Target::Result => self.reply(&entry.target, calls).await,
@@ -206,6 +205,13 @@ impl Timeline<'_> {
         };
         replied(reply, wire, created).map(Some)
     }
+}
+
+fn reasoned(span: thinking::Span) -> Option<Item> {
+    span.round.map(|round| match round.continuation {
+        Some(state) => Item::Continuation(*state),
+        None => Item::Boundary,
+    })
 }
 
 fn called(

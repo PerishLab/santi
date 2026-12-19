@@ -1,4 +1,4 @@
-use super::{Projection, called, replied};
+use super::{Projection, called, reasoned, replied};
 use santi_estate::Store;
 use santi_model::strand::{Entry, Target};
 use santi_provider::Item;
@@ -10,7 +10,7 @@ pub(super) async fn select(
     store: &Store,
     entries: &[Entry],
     projection: &mut Projection,
-) -> VecDeque<Item> {
+) -> VecDeque<Option<Item>> {
     let calls = tags(entries, Target::Call).count();
     let results = tags(entries, Target::Result).count();
     if calls != results {
@@ -38,9 +38,11 @@ async fn read(
     store: &Store,
     entries: &[Entry],
     projection: &mut Projection,
-) -> Result<VecDeque<Item>, String> {
+) -> Result<VecDeque<Option<Item>>, String> {
     let mut calls = tags(entries, Target::Call);
     let mut results = tags(entries, Target::Result);
+    let mut segments = tags(entries, Target::Thinking);
+    let mut spans = VecDeque::new();
     let mut invocations = BTreeMap::new();
     let mut outcomes = BTreeMap::new();
     let mut seen = BTreeSet::new();
@@ -59,7 +61,7 @@ async fn read(
                     projection.chunks += 1;
                 }
                 let call = invocations.remove(tag).ok_or("tool call changed")?;
-                called(call, &mut pending)?
+                Some(called(call, &mut pending)?)
             }
             Target::Result => {
                 if outcomes.is_empty() {
@@ -68,7 +70,18 @@ async fn read(
                 }
                 let reply = outcomes.remove(tag).ok_or("tool result changed")?;
                 let (wire, created) = pending.remove(&reply.call).ok_or("unmatched tool result")?;
-                replied(reply, wire, Some(created))?
+                Some(replied(reply, wire, Some(created))?)
+            }
+            Target::Thinking => {
+                if spans.is_empty() {
+                    let keys = segments.by_ref().take(LIMIT).collect::<Vec<_>>();
+                    spans = store.segments(&keys).await?.into();
+                }
+                let span = spans
+                    .pop_front()
+                    .filter(|span| span.id == tag)
+                    .ok_or("thinking changed")?;
+                reasoned(span)
             }
             _ => continue,
         };

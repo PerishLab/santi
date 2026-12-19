@@ -4,6 +4,7 @@ mod material;
 mod model;
 mod removal;
 mod seed;
+mod segments;
 mod upgrade;
 
 use santi_estate::{Call, Lease, Message, Notice, Reply, Store, Strand, Thinking, Turn, Wake};
